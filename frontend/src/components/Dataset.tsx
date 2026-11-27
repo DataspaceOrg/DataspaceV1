@@ -1,7 +1,8 @@
 import { fetchDatasetById, type Dataset as DatasetModel, queryInsightAgent, restoreTableSession } from '../services/api';
-import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { useParams, Link, useBeforeUnload, useBlocker } from 'react-router-dom';
 import '../styles/Dataset.css';
+import CsvEditor from './CsvEditor';
 
 import { AgGridReact } from "ag-grid-react";
 import {
@@ -49,6 +50,33 @@ function Dataset() {
     const [rowsError, setRowsError] = useState<string | null>(null);
 
     const pageSize = 100;
+
+    const [editingCsv, setEditingCsv] = useState(false);
+    const [pendingEdits, setPendingEdits] = useState(false);
+    const [savingCsv, setSavingCsv] = useState(false);
+    const [saveMessage, setSaveMessage] = useState<string | null>(null);
+    const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+        (pendingEdits || savingCsv) && currentLocation.pathname !== nextLocation.pathname
+    );
+    useBeforeUnload(useCallback((event: BeforeUnloadEvent) => {
+        if (pendingEdits || savingCsv) {
+            event.preventDefault();
+            event.returnValue = "";
+        }
+    }, [pendingEdits, savingCsv]));
+
+    async function discardCsv() {
+        setEditingCsv(false);
+        setPendingEdits(false);
+        setSaveMessage(null);
+        if (!dataset_id) return;
+        try {
+            setDataset(await fetchDatasetById(dataset_id));
+            setPage(0);
+        } catch (error) {
+            setError(error instanceof Error ? error.message : "Could not reload the dataset.");
+        }
+    }
 
     // const [session, setSession] = useState<AgentSession | null>(null);
     // const [queries, setQueries] = useState<AgentQuery[]>([]);
@@ -188,10 +216,11 @@ function Dataset() {
 
         loadRows();
         return () => controller.abort();
-    }, [dataset_id, selectedTable, dataset?.dataset_id, supportsPreview, page, pageSize]);
+    }, [dataset_id, selectedTable, dataset?.dataset_id, supportsPreview, page, pageSize, dataset?.path]);
 
     const handleInsightClick = async () => {
         // If there is no table selected then set the insight message to ask for a table to be selected. 
+        if (pendingEdits || savingCsv) return;
         if (!selectedTable) {
             setInsightMessage('Select a table before running the insight agent.');
             return;
@@ -224,12 +253,22 @@ function Dataset() {
     /* 
     flow for getting data for ag-grid
     metadata schema -> columnDefs
-    stored Parquet -> backend rows endpoint -> rowData
+    saved blob -> backend rows endpoint -> rowData
     */
     
 
     return (
         <div className="dataset-page">
+            {blocker.state === "blocked" && (
+                <div className="csv-navigation-backdrop">
+                    <div role="alertdialog" aria-modal="true" aria-labelledby="csv-navigation-title" className="csv-navigation-dialog">
+                        <h2 id="csv-navigation-title">{savingCsv ? "Saving CSV changes…" : "Discard unsaved CSV changes?"}</h2>
+                        <p>{savingCsv ? "Wait for the save to finish before leaving." : "Your draft will be lost if you leave this page."}</p>
+                        <button type="button" className="dataset-button" autoFocus onClick={() => blocker.reset()}>Stay here</button>
+                        {!savingCsv && <button type="button" className="dataset-button" onClick={() => blocker.proceed()}>Discard and leave</button>}
+                    </div>
+                </div>
+            )}
             <header className="dataset-header">
                 <Link className="dataset-back-link" to="/dashboard">← Datasets</Link>
                 <div className="dataset-header-top">
@@ -240,7 +279,11 @@ function Dataset() {
                     <button
                         type="button"
                         className="dataset-button"
-                        onClick={() => window.location.reload()}
+                        disabled={savingCsv}
+                        onClick={() => {
+                            if (pendingEdits && !window.confirm("Discard your unsaved CSV changes and refresh?")) return;
+                            window.location.reload();
+                        }}
                     >
                         Refresh Dataset
                     </button>
@@ -269,6 +312,7 @@ function Dataset() {
                                     id="dataset-table-select"
                                     className="dataset-table-select"
                                     value={selectedTable}
+                                    disabled={editingCsv}
                                     onChange={(event) => {
                                         setSelectedTable(event.target.value);
                                         setPage(0);
@@ -280,7 +324,28 @@ function Dataset() {
                                         <option key={tableName} value={tableName}>{tableName}</option>
                                     ))}
                                 </select>
-                                {supportsPreview && (
+                                {isCsv && !editingCsv && (
+                                    <button type="button" className="dataset-button csv-edit-button"
+                                        disabled={rowsLoading || savingCsv}
+                                        onClick={() => { setEditingCsv(true); setSaveMessage(null); }}>
+                                        Edit CSV
+                                    </button>
+                                )}
+                                {saveMessage && <p role="status">{saveMessage}</p>}
+                                {editingCsv && (
+                                    <CsvEditor datasetId={dataset.dataset_id} theme={datasetGridTheme}
+                                        onPendingChange={setPendingEdits} onSavingChange={setSavingCsv}
+                                        onDiscard={discardCsv}
+                                        onSaved={(updated) => {
+                                            setDataset(updated);
+                                            setPage(0);
+                                            setPendingEdits(false);
+                                            setEditingCsv(false);
+                                            setSaveMessage("CSV changes saved.");
+                                        }}
+                                    />
+                                )}
+                                {supportsPreview && !editingCsv && (
                                     <>
                                         <div className="dataset-ag-grid" aria-busy={rowsLoading}>
                                             <AgGridReact
@@ -344,17 +409,20 @@ function Dataset() {
                                 type="button"
                                 className="dataset-button dataset-button-primary"
                                 onClick={handleInsightClick}
+                                disabled={pendingEdits || savingCsv}
                             >
                                 Run Insight Agent
                             </button>
                             {analysisError && <p role="alert">{analysisError}</p>}
                             {insightMessage && (
                                 <>
+                                    <p className="csv-editor-help">Insights reflect data saved when the analysis ran.</p>
                                     <pre className="dataset-insight-output">{insightMessage}</pre>
                                     <button
                                         type="button"
                                         className="dataset-button"
                                         onClick={handleInsightClick}
+                                        disabled={pendingEdits || savingCsv}
                                     >
                                         Run Aggregation Creator
                                     </button>

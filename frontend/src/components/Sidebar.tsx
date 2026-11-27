@@ -21,11 +21,7 @@ function Sidebar() {
   }
 
   function handleLogout() {
-    localStorage.removeItem('dataspace_user_id');
-    localStorage.removeItem('dataspace_username');
-    localStorage.removeItem('dataspace_email');
-    
-    navigate('/');
+    navigate("/logout");
   }
 
 
