@@ -11,8 +11,8 @@ from mssql_python.exceptions import DatabaseError
 
 from db_helpers.db_constants import Dataset
 from db_helpers.db_metadata import get_dataset_by_id
-from models.csv_models import CsvPage
-from services.csv_service import read_csv_page
+from models.csv_models import CsvPage, CsvSaveRequest, CsvSaveResponse
+from services.csv_service import read_csv_page, save_csv_cells
 from db_helpers.db_services import (
     detect_upload_type,
     get_parquet_schema,
@@ -89,9 +89,31 @@ def get_csv_page(
         dataset = get_dataset_by_id(str(dataset_id), str(x_user_id))
     except ValueError as exc:
         raise HTTPException(404, "Dataset not found.") from exc
+    except DatabaseError as exc:
+        raise HTTPException(503, "Could not read dataset metadata.") from exc
     try:
         return read_csv_page(dataset, num_rows, offset, revision)
     except AzureError as exc:
         raise HTTPException(502, "Could not read the dataset from storage.") from exc
     except DatabaseError as exc:
         raise HTTPException(503, "Could not read dataset metadata.") from exc
+
+
+@router.put("/{dataset_id}/csv")
+def save_csv(
+    dataset_id: UUID,
+    body: CsvSaveRequest,
+    x_user_id: UUID = Header(...),
+) -> CsvSaveResponse:
+    try:
+        dataset = get_dataset_by_id(str(dataset_id), str(x_user_id))
+    except ValueError as exc:
+        raise HTTPException(404, "Dataset not found.") from exc
+    except DatabaseError as exc:
+        raise HTTPException(503, "Could not read dataset metadata.") from exc
+    try:
+        return save_csv_cells(dataset, body)
+    except AzureError as exc:
+        raise HTTPException(502, "Could not save the CSV to storage.") from exc
+    except DatabaseError as exc:
+        raise HTTPException(503, "Could not save dataset metadata.") from exc

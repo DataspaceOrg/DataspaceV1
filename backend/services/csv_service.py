@@ -1,4 +1,9 @@
 import csv
+import re
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+from tempfile import TemporaryDirectory
+from uuid import uuid4
 import sys
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
@@ -8,8 +13,8 @@ import duckdb
 from fastapi import HTTPException
 
 from db_helpers.db_constants import Dataset
-from models.csv_models import CsvColumn, CsvPage, CsvRow
-from services.dataset_service import local_dataset_file
+from models.csv_models import CsvColumn, CsvPage, CsvRow, CsvSaveRequest, CsvSaveResponse
+from services.dataset_service import local_dataset_file, publish_csv_revision
 
 csv.field_size_limit(sys.maxsize)
 
@@ -109,3 +114,112 @@ def read_csv_page(dataset: Dataset, num_rows: int, offset: int, revision: str | 
         revision=dataset.path, columns=columns, rows=rows,
         total_rows=total_rows, num_rows=num_rows, offset=offset,
     )
+
+
+INTEGER_BITS = {
+    "TINYINT": 8, "SMALLINT": 16, "INTEGER": 32, "INT": 32,
+    "BIGINT": 64, "HUGEINT": 128, "UTINYINT": 8, "USMALLINT": 16,
+    "UINTEGER": 32, "UBIGINT": 64, "UHUGEINT": 128,
+}
+
+
+def value_error(value: str, column: CsvColumn) -> str | None:
+    """Validate text without rounding or changing its stored representation."""
+    if value == "" or column.type == "text":
+        return None
+    kind = column.type
+    if kind == "integer":
+        if not re.fullmatch(r"[+-]?[0-9]+", value):
+            return "Enter a whole number."
+        bits = INTEGER_BITS.get(column.source_type.upper(), 64)
+        unsigned = column.source_type.upper().startswith("U")
+        try:
+            number = int(value)
+        except ValueError:
+            return f"Value is outside the {column.source_type} range."
+        minimum = 0 if unsigned else -(2 ** (bits - 1))
+        maximum = 2 ** (bits if unsigned else bits - 1) - 1
+        if not minimum <= number <= maximum:
+            return f"Value is outside the {column.source_type} range."
+    elif kind == "decimal":
+        if not re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", value):
+            return "Enter a finite decimal number."
+        try:
+            number = Decimal(value)
+            if not number.is_finite():
+                return "Enter a finite decimal number."
+            spec = re.fullmatch(r"(?:DECIMAL|NUMERIC)\((\d+),\s*(\d+)\)", column.source_type.upper())
+            if spec and not number.is_zero():
+                precision, scale = map(int, spec.groups())
+                digits = number.as_tuple().digits
+                exponent = number.as_tuple().exponent
+                trailing = len(digits) - len("".join(map(str, digits)).rstrip("0"))
+                # Ignore trailing fractional zeroes when checking representability.
+                fractional_digits = max(0, -exponent - trailing)
+                if number.adjusted() >= precision - scale or fractional_digits > scale:
+                    return f"Value exceeds {column.source_type} precision."
+            if not spec:
+                limit = Decimal("3.4028234663852886e38") if column.source_type.upper() in ("FLOAT", "REAL") else Decimal(str(sys.float_info.max))
+                if number.copy_abs() > limit:
+                    return f"Value is outside the {column.source_type} range."
+        except (InvalidOperation, ValueError):
+            return "Enter a finite decimal number."
+    elif kind == "boolean":
+        if value not in ("true", "false"):
+            return "Enter true or false."
+    elif kind == "date":
+        try:
+            if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+                raise ValueError()
+            date.fromisoformat(value)
+        except ValueError:
+            return "Use a valid date in YYYY-MM-DD format."
+    elif kind == "datetime":
+        try:
+            if not re.match(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}", value):
+                raise ValueError()
+            datetime.fromisoformat(value)
+        except ValueError:
+            return "Use a valid ISO date and time."
+    return None
+
+
+def save_csv_cells(dataset: Dataset, request: CsvSaveRequest) -> CsvSaveResponse:
+    columns = csv_columns(dataset)
+    if request.base_revision != dataset.path:
+        raise HTTPException(409, "The dataset changed. Discard this draft and reload before editing.")
+    by_id = {column.id: index for index, column in enumerate(columns)}
+    changes = {}
+    for change in request.changes:
+        key = (change.row_index, change.column_id)
+        if change.column_id not in by_id or key in changes:
+            raise HTTPException(422, "Each change must reference a unique existing cell.")
+        changes[key] = change.value
+
+    with local_dataset_file(dataset) as source, TemporaryDirectory() as directory:
+        target = Path(directory) / "edited.csv"
+        errors = []
+        total_rows = 0
+        with open_csv(source, columns) as (reader, options), target.open("w", encoding="utf-8", newline="") as output:
+            writer = csv.writer(output, **options, lineterminator="\r\n")
+            writer.writerow([column.name for column in columns])
+            for index, values in csv_records(reader, len(columns)):
+                total_rows = index + 1
+                for position, column in enumerate(columns):
+                    values[position] = changes.get((index, column.id), values[position])
+                    error = value_error(values[position], column)
+                    if error and len(errors) < 100:
+                        errors.append({"row_index": index, "column_id": column.id, "message": error})
+                writer.writerow(values)
+
+        if any(row_index >= total_rows for row_index, _ in changes):
+            raise HTTPException(422, "A changed row does not exist.")
+        if errors:
+            raise HTTPException(422, {"message": "Correct the invalid cells before saving.", "errors": errors})
+
+        revision = dataset.model_copy(update={
+            "path": f"{dataset.dataset_id}/revisions/{uuid4()}/{dataset.path.rsplit('/', 1)[-1]}",
+            "raw_byte_size": target.stat().st_size,
+        })
+        publish_csv_revision(revision, target, request.base_revision)
+    return CsvSaveResponse(dataset=revision, revision=revision.path)

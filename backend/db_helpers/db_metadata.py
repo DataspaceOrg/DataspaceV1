@@ -74,3 +74,25 @@ def get_dataset_by_id(dataset_id: str, user_id: str) -> Dataset:
         if row is None:
             raise ValueError("Dataset not found.")
         return _dataset_from_row(row)
+
+
+def update_csv_metadata(dataset: Dataset, base_revision: str) -> bool:
+    """Publish a revision only when the source revision is still current."""
+    query = """
+    UPDATE dbo.Dataset SET path = %(path)s, raw_byte_size = %(raw_byte_size)s,
+        [columns] = %(columns)s, [schema] = %(schema)s
+    OUTPUT INSERTED.id
+    WHERE id = %(dataset_id)s AND user_id = %(user_id)s AND path = %(base_revision)s
+    """
+    parameters = {
+        **dataset.model_dump(),
+        "base_revision": base_revision,
+        "columns": json.dumps(list(dataset.schema[dataset.tables[0]])),
+        "schema": json.dumps(dataset.schema),
+    }
+    with closing(connect_azure_sql()) as conn:
+        cursor = conn.cursor()
+        cursor.execute(query, parameters)
+        updated = cursor.fetchone() is not None
+        conn.commit()
+        return updated
