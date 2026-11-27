@@ -6,10 +6,13 @@ from uuid import UUID, uuid4
 
 import duckdb
 from azure.core.exceptions import AzureError
-from fastapi import APIRouter, File, Header, HTTPException, UploadFile
+from fastapi import APIRouter, File, Header, HTTPException, Query, UploadFile
 from mssql_python.exceptions import DatabaseError
 
 from db_helpers.db_constants import Dataset
+from db_helpers.db_metadata import get_dataset_by_id
+from models.csv_models import CsvPage
+from services.csv_service import read_csv_page
 from db_helpers.db_services import (
     detect_upload_type,
     get_parquet_schema,
@@ -72,3 +75,23 @@ def upload_dataset(file: UploadFile = File(...), x_user_id: UUID = Header(...)) 
         "container": dataset_container(),
         "blob_name": dataset.path,
     }
+
+
+@router.get("/{dataset_id}/csv")
+def get_csv_page(
+    dataset_id: UUID,
+    x_user_id: UUID = Header(...),
+    num_rows: int = Query(default=100, ge=1, le=1000),
+    offset: int = Query(default=0, ge=0),
+    revision: str | None = None,
+) -> CsvPage:
+    try:
+        dataset = get_dataset_by_id(str(dataset_id), str(x_user_id))
+    except ValueError as exc:
+        raise HTTPException(404, "Dataset not found.") from exc
+    try:
+        return read_csv_page(dataset, num_rows, offset, revision)
+    except AzureError as exc:
+        raise HTTPException(502, "Could not read the dataset from storage.") from exc
+    except DatabaseError as exc:
+        raise HTTPException(503, "Could not read dataset metadata.") from exc
