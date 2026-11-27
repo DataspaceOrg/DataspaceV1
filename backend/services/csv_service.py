@@ -206,7 +206,12 @@ def save_csv_cells(dataset: Dataset, request: CsvSaveRequest) -> CsvSaveResponse
             for index, values in csv_records(reader, len(columns)):
                 total_rows = index + 1
                 for position, column in enumerate(columns):
-                    values[position] = changes.get((index, column.id), values[position])
+                    key = (index, column.id)
+                    if key not in changes or changes[key] == values[position]:
+                        continue
+                    # Existing CSV values may use formats accepted during import.
+                    # Cell-only saves enforce types on the user's changes.
+                    values[position] = changes[key]
                     error = value_error(values[position], column)
                     if error and len(errors) < 100:
                         errors.append({"row_index": index, "column_id": column.id, "message": error})

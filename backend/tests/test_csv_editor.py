@@ -214,3 +214,43 @@ def test_sql_publication_uses_owner_and_revision(editor):
     assert params["base_revision"] == "base" and params["user_id"] == USER
     connection.commit.assert_called_once()
     connection.close.assert_called_once()
+
+
+@pytest.mark.parametrize("include_unchanged_date", [False, True])
+def test_save_preserves_untouched_non_iso_dates(editor, include_unchanged_date):
+    client, dataset, source = editor
+    source.write_text("Date,count\n13/08/2022,0\n14/08/2022,4\n")
+    dataset.schema = {"source": {"Date": "DATE", "count": "BIGINT"}}
+    changes = [{"row_index": 1, "column_id": "c1", "value": "5"}]
+    if include_unchanged_date:
+        changes.append({"row_index": 0, "column_id": "c0", "value": "13/08/2022"})
+    published = []
+
+    with patch("services.csv_service.publish_csv_revision",
+               side_effect=lambda revision, path, base: published.append(path.read_text())):
+        response = client.put(f"/dataset/{DATASET_ID}/csv", headers={"x-user-id": USER},
+                              json=save_request(dataset, changes=changes))
+    assert response.status_code == 200, response.text
+    assert published == ["Date,count\n13/08/2022,0\n14/08/2022,5\n"]
+
+
+def test_edit_date_validates_only_changed_cell(editor):
+    client, dataset, source = editor
+    source.write_text("Date,count\n13/08/2022,0\n14/08/2022,4\n")
+    dataset.schema = {"source": {"Date": "DATE", "count": "BIGINT"}}
+    changes = [{"row_index": 1, "column_id": "c0", "value": "invalid"}]
+    with patch("services.csv_service.publish_csv_revision") as publish:
+        response = client.put(f"/dataset/{DATASET_ID}/csv", headers={"x-user-id": USER},
+                              json=save_request(dataset, changes=changes))
+        assert response.status_code == 422
+        assert response.json()["detail"]["errors"] == [{
+            "row_index": 1, "column_id": "c0",
+            "message": "Use a valid date in YYYY-MM-DD format.",
+        }]
+        publish.assert_not_called()
+
+        changes[0]["value"] = "2022-08-15"
+        response = client.put(f"/dataset/{DATASET_ID}/csv", headers={"x-user-id": USER},
+                              json=save_request(dataset, changes=changes))
+        assert response.status_code == 200, response.text
+        publish.assert_called_once()
