@@ -9,7 +9,7 @@ from uuid import uuid4
 import json
 
 
-class DatasetService:   
+class DatasetService:
     @staticmethod
     def detect_upload_type(filename: str):
         extension = Path(filename).suffix.lower()
@@ -20,13 +20,12 @@ class DatasetService:
             return "xlsx"
 
         raise ValueError(f"Unsupported file extension: {extension}")
-        
+
     @staticmethod
     def save_file_to_azure(file: UploadFile, user_id: str) -> dict:
         if not file.filename:
             raise ValueError("A filename is required.")
-        
-        account_url = os.environ["AZURE_STORAGE_ACCOUNT_URL"]
+
         container_name = os.environ["CONTAINER_NAME"]
 
         # temporary dataset_id
@@ -36,9 +35,9 @@ class DatasetService:
         blob_name = f"{dataset_id}/{file.filename}"
 
         connection_blob = connect_azure_blob_storage()
-        
+
         connection_sql = connect_azure_sql()
-        try: 
+        try:
             file.file.seek(0)
             file.file.seek(0, os.SEEK_END)
             raw_byte_size = file.file.tell()
@@ -68,7 +67,7 @@ class DatasetService:
         except Exception:
             connection_sql.rollback()
             raise
-        finally: 
+        finally:
             connection_sql.close()
 
         blob_client = connection_blob.get_blob_client(
@@ -114,7 +113,7 @@ class DatasetService:
 
     @staticmethod
     def get_dataset_download(dataset_id: str, user_id: str):
-        connection_sql  = connect_azure_sql()
+        connection_sql = connect_azure_sql()
         try:
             cursor = connection_sql.cursor()
             cursor.execute(
@@ -132,7 +131,8 @@ class DatasetService:
 
             connection_blob = connect_azure_blob_storage()
 
-            blob = connection_blob.get_blob_client(container = os.environ["CONTAINER_NAME"], blob = row.path)
+            blob = connection_blob.get_blob_client(
+                container=os.environ["CONTAINER_NAME"], blob=row.path)
             chunks = blob.download_blob().chunks()
 
             content_type = blob.get_blob_properties().content_settings.content_type
@@ -171,7 +171,6 @@ class DatasetService:
             raise
         finally:
             connection_sql.close()
-
 
     @staticmethod
     def list_datasets(user_id: str) -> list:

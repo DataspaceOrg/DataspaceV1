@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 @router.post("/upload")
 def upload_dataset(file: UploadFile = File(...), x_user_id: str = Header(..., alias="x-user-id")):
     try:
+        breakpoint()
         dataset = DatasetService.save_file_to_azure(file, x_user_id)
         return dataset
     except ValueError as exc:
@@ -23,6 +24,7 @@ def upload_dataset(file: UploadFile = File(...), x_user_id: str = Header(..., al
     finally:
         file.file.close()
 
+
 @router.get("/dataset/{dataset_id}")
 def get_dataset_metadata(dataset_id: str, x_user_id: str = Header(..., alias="x-user-id")):
     try:
@@ -32,7 +34,9 @@ def get_dataset_metadata(dataset_id: str, x_user_id: str = Header(..., alias="x-
         return dataset
     except AzureError:
         logger.exception("Azure dataset retrieval failed")
-        raise HTTPException(502, "Could not retrieve the dataset from storage.")
+        raise HTTPException(
+            502, "Could not retrieve the dataset from storage.")
+
 
 @router.get("/dataset/{dataset_id}/download")
 def download_dataset(dataset_id: str, x_user_id: str = Header(..., alias="x-user-id")):
@@ -50,10 +54,12 @@ def download_dataset(dataset_id: str, x_user_id: str = Header(..., alias="x-user
         )
     except AzureError:
         logger.exception("Azure dataset download failed")
-        raise HTTPException(502, "Could not download the dataset from storage.")
+        raise HTTPException(
+            502, "Could not download the dataset from storage.")
+
 
 @router.patch("/dataset/{dataset_id}")
-def update_dataset_metadata(dataset_id: str, x_user_id:str = Header(..., alias="x-user-id"), metadata: dict = Body(...)):
+def update_dataset_metadata(dataset_id: str, x_user_id: str = Header(..., alias="x-user-id"), metadata: dict = Body(...)):
     try:
         updated_dataset = DatasetService.update_dataset_metadata(
             dataset_id, x_user_id, metadata
@@ -65,6 +71,7 @@ def update_dataset_metadata(dataset_id: str, x_user_id:str = Header(..., alias="
         logger.exception("Azure dataset update failed")
         raise HTTPException(502, "Could not update the dataset in storage.")
 
+
 @router.get("/datasets")
 def list_datasets(x_user_id: str = Header(..., alias="x-user-id")):
     try:
@@ -74,12 +81,14 @@ def list_datasets(x_user_id: str = Header(..., alias="x-user-id")):
         logger.exception("Azure dataset listing failed")
         raise HTTPException(502, "Could not list the datasets from storage.")
 
+
 @router.delete("/dataset/{dataset_id}")
 def delete_dataset(dataset_id: str, x_user_id: str = Header(..., alias="x-user-id")):
     try:
         success = DatasetService.delete_dataset(dataset_id, x_user_id)
         if not success:
-            raise HTTPException(404, "Dataset not found or could not be deleted.")
+            raise HTTPException(
+                404, "Dataset not found or could not be deleted.")
         return {"message": "Dataset deleted successfully."}
     except AzureError:
         logger.exception("Azure dataset deletion failed")

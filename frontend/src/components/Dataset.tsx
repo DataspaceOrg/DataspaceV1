@@ -3,7 +3,7 @@ import {
   queryInsightAgent,
   restoreTableSession,
 } from "../services/api";
-import {fetchDatasetById} from "../services/dbServices";
+import { fetchDatasetById } from "../services/datasetService";
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import "../styles/Dataset.css";
