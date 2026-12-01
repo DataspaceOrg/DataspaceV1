@@ -113,6 +113,16 @@
   background: var(--ds-primary-hover);
 }
 
+.button.secondary {
+  border-color: var(--ds-primary);
+  background: #edf4ff;
+  color: var(--ds-primary);
+}
+
+.button.secondary:hover:not(:disabled) {
+  background: #dceaff;
+}
+
 .panel {
   min-width: 0;
   padding: 2.8rem;

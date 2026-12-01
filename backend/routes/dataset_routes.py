@@ -13,7 +13,6 @@ logger = logging.getLogger(__name__)
 @router.post("/upload")
 def upload_dataset(file: UploadFile = File(...), x_user_id: str = Header(..., alias="x-user-id")):
     try:
-        breakpoint()
         dataset = DatasetService.save_file_to_azure(file, x_user_id)
         return dataset
     except ValueError as exc:
