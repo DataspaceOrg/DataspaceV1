@@ -25,7 +25,7 @@ export function getUserId(): string {
 export async function fetchDatasets(): Promise<Dataset[]> {
 
     // Currently ste to local backend. 
-    const response = await fetch(`${API_BASE}/db/dataset`, {
+    const response = await fetch(`${API_BASE}/db/datasets`, {
         headers: {
             'x-user-id': getUserId(),
         },

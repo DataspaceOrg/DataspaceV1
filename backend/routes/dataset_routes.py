@@ -11,7 +11,13 @@ logger = logging.getLogger(__name__)
 
 
 @router.post("/upload")
-def upload_dataset(file: UploadFile = File(...), x_user_id: str = Header(..., alias="x-user-id")):
+def upload_dataset(file: UploadFile = File(...), x_user_id: str = Header(..., alias="x-user-id")): #, login_info):
+
+    
+    # SecurityContextChallenge(login_info)
+    # if error -> "User is not validated. Please log in again."
+
+    # Continue with the upload process
     try:
         dataset = DatasetService.save_file_to_azure(file, x_user_id)
         return dataset

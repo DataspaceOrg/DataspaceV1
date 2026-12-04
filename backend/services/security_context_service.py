@@ -2,7 +2,15 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
+from fastapi import Depends, Header, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
 from connection import connect_azure_sql
+
+# How long a token stays valid after login/register.
+TOKEN_LIFETIME = timedelta(minutes=30)
+
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def create_security_context(
@@ -56,25 +64,56 @@ def get_security_context(token: str) -> str | None:
         conn.close()
 
 
-def revoke_security_context(token: str) -> bool:
-    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
-    conn = connect_azure_sql()
-    query = """
-    UPDATE dbo.SecurityContext
-    SET revoked_at = SYSUTCDATETIME()
-    OUTPUT INSERTED.id
-    WHERE token_hash = %(token_hash)s
-      AND revoked_at IS NULL
-    """
 
-    try:
-        cursor = conn.cursor()
-        cursor.execute(query, {"token_hash": token_hash})
-        row = cursor.fetchone()
-        conn.commit()
-        return row is not None
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
+def get_current_user_id(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    x_user_id: str | None = Header(None, alias="x-user-id"),
+) -> str:
+    """Use on any endpoint that needs a logged-in user.
+
+    1. Reads "Authorization: Bearer <token>" and looks it up in SecurityContext
+       (not expired, not revoked).
+    2. If the client also sent "x-user-id", it must match the user_id stored
+       for that token ("both are valid with each other").
+    Returns the user_id from the database, or answers 401.
+    """
+    unauthorized = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="User is not validated. Please log in again.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise unauthorized
+
+    user_id = get_security_context(credentials.credentials)
+    if user_id is None:
+        raise unauthorized
+
+    if x_user_id is not None and x_user_id.lower() != user_id.lower():
+        raise unauthorized
+
+    return user_id
+
+# def revoke_security_context(token: str) -> bool:
+#     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+#     conn = connect_azure_sql()
+#     query = """
+#     UPDATE dbo.SecurityContext
+#     SET revoked_at = SYSUTCDATETIME()
+#     OUTPUT INSERTED.id
+#     WHERE token_hash = %(token_hash)s
+#       AND revoked_at IS NULL
+#     """
+
+#     try:
+#         cursor = conn.cursor()
+#         cursor.execute(query, {"token_hash": token_hash})
+#         row = cursor.fetchone()
+#         conn.commit()
+#         return row is not None
+#     except Exception:
+#         conn.rollback()
+#         raise
+#     finally:
+#         conn.close()

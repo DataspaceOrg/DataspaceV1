@@ -31,6 +31,9 @@ class LoginResponse(BaseModel):
     message: str
     user: PublicUser
     access_time: datetime
+    access_token: str
+    token_type: str = "bearer"
+    expires_at: datetime
 
 
 class UserCreate(BaseModel):

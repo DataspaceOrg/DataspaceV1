@@ -57,5 +57,7 @@ export async function loginUser(body: LoginChallenge): Promise<LoginResponse> {
   }
 
   const LoginData = await response.json();
+
+  //cache = LoginData.auth; //have to figure out how to cache the auth token in the frontend for future requests
   return LoginData;
 }
