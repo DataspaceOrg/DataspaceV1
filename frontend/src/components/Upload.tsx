@@ -70,6 +70,14 @@ function Upload() {
     }));
   }
 
+  async function runProfilingAgent() {
+    // The profiling agent will take in the File which is currently inside of the cache'd use state.
+    // It will upload it to the endpoint for Profiling Service, It will return what the model believes the dataset is about
+    // And return a couple questions regarding the goal.
+
+    
+  }
+
   async function handleUpload() {
     if (status === "uploading") return;
 
@@ -81,9 +89,13 @@ function Upload() {
     setStatus("uploading");
 
     try {
+
       const dataset = await uploadDataset(file);
       console.log("Uploaded dataset:", dataset);
+
+      // If We continue with the pipeline steps then use the function for running each step of the pipeline.
       setStatus("success");
+
     } catch (error) {
       setError(error instanceof Error
       ? error.message : "Could not upload the dataset.",);

@@ -1,5 +1,5 @@
 import logging
-from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException
 from fastapi import UploadFile, File, Header, Body
 from azure.core.exceptions import AzureError
 from fastapi.responses import StreamingResponse
