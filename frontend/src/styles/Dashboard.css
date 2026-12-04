@@ -21,20 +21,111 @@
 }
 
 .dashboard-datasets {
-    padding: 0;
-    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr));
+    gap: 1rem;
 }
 
-.dashboard-dataset-item {
-    margin-bottom: 1rem;
-    font-size: 1.6rem;
-}
-
-.dashboard-dataset-item a {
+.dashboard-dataset-card {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.2rem;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius-sm);
     color: var(--ds-text);
     text-decoration: none;
 }
 
-.dashboard-dataset-item a:hover {
-    text-decoration: underline;
+.dashboard-dataset-card:hover {
+    background: var(--ds-surface-2);
+}
+
+.dashboard-card-icon,
+.dashboard-empty-icon {
+    color: var(--ds-primary);
+}
+
+.dashboard-card-content {
+    display: grid;
+    min-width: 0;
+}
+
+.dashboard-card-content strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dashboard-card-content > span,
+.dashboard-count,
+.dashboard-state,
+.dashboard-empty-state p {
+    color: var(--ds-text-muted);
+    font-size: 1.3rem;
+}
+
+.dashboard-card-arrow {
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: var(--ds-text-muted);
+}
+
+.dashboard-new-button,
+.dashboard-empty-action {
+    display: inline-flex;
+    min-height: 4.4rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    padding: 1rem 1.6rem;
+    border: 0;
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-primary);
+    color: #fff;
+    font-size: 1.4rem;
+    font-weight: 500;
+}
+
+.dashboard-new-button:hover,
+.dashboard-empty-action:hover {
+    background: var(--ds-primary-hover);
+}
+
+.dashboard-library-heading,
+.dashboard-empty-state {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.2rem;
+}
+
+.dashboard-empty-state {
+    padding: 1.6rem;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+}
+
+.dashboard-empty-state h3 {
+    margin-bottom: 0.4rem;
+}
+
+.dashboard-state,
+.dashboard-empty-state p {
+    margin: 0;
+}
+
+.dashboard-state-error {
+    color: #a32020;
+}
+
+@media (max-width: 600px) {
+    .dashboard-datasets {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-empty-state {
+        flex-wrap: wrap;
+    }
 }

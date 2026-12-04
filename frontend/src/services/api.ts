@@ -8,6 +8,7 @@ export type UploadType = "csv" | "json" | "jsonl" | "sqlite" | "sql_dump" | "sql
 export type Dataset = {
     dataset_id: string;
     upload_type: UploadType;
+    name: string;
     raw_byte_size: number;
     dataset_path: string;
     tables: string[];
@@ -18,8 +19,7 @@ export type Dataset = {
 
 type InsightRequest = {
     table_name: string;
-    dataset_context?: string;
-}
+    dataset_context?: string;}
 
 type InsightResponse = {
     message: string;

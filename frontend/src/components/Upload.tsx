@@ -1,5 +1,7 @@
 import { type ChangeEvent, useState } from "react";
-import axios from "axios";
+import {
+  uploadDataset
+} from "../services/dbServices";
 
 type UploadStatus = "idle" | "uploading" | "success" | "error";
 
@@ -22,70 +24,51 @@ function Upload() {
     // We are actually uploading the file now.
     setStatus("uploading");
 
-    // Get the user id from the local storage.
-    const userId = localStorage.getItem("dataspace_user_id");
-
-    // Now convert it to form data as we are going to be sending it to the backend server
-    // Need to add authentification token here.
-    const formData = new FormData();
-    formData.append("file", file);
-    // axios.post(url, data, config) formData is our request body.
     try {
-      const response = await axios.post(
-        "http://localhost:8000/db/upload",
-        formData,
-        {
-          headers: {
-            "x-user-id": userId ?? "",
-          },
-          onUploadProgress: (e) => {
-            if (e.total) {
-              const set_pct = Math.round((e.loaded / e.total) * 100);
-              setUploadProgress(set_pct); // e.g. 0–100
-            }
-          },
-        },
-      );
-
-      console.log(response.data);
+      const response = await uploadDataset(file, setUploadProgress);
+      setUploadProgress(100);
+      console.log("Uploaded dataset:", response);
       setStatus("success");
     } catch (e) {
+      console.error("Upload failed", e);
       setStatus("error");
     }
   }
 
-  async function handleFileDatasetUpload() {
-    if (!file || status === "uploading") return;
 
-    setStatus("uploading");
-    setUploadProgress(0);
+  //retired for now
+  // async function handleFileDatasetUpload() {
+  //   if (!file || status === "uploading") return;
 
-    const formData = new FormData();
-    formData.append("file", file);
+  //   setStatus("uploading");
+  //   setUploadProgress(0);
 
-    try {
-      const response = await axios.post(
-        "http://localhost:8000/db/upload_db",
-        formData,
-        {
-          headers: {
-            "x-user-id": localStorage.getItem("dataspace_user_id") ?? "",
-          },
-          onUploadProgress: (event) => {
-            if (event.total) {
-              setUploadProgress(Math.round((event.loaded / event.total) * 100));
-            }
-          },
-        },
-      );
+  //   const formData = new FormData();
+  //   formData.append("file", file);
 
-      console.log("Uploaded dataset:", response.data);
-      setStatus("success");
-    } catch (error) {
-      console.error("Dataset upload failed:", error);
-      setStatus("error");
-    }
-  }
+  //   try {
+  //     const response = await axios.post(
+  //       "http://localhost:8000/db/upload_db",
+  //       formData,
+  //       {
+  //         headers: {
+  //           "x-user-id": localStorage.getItem("dataspace_user_id") ?? "",
+  //         },
+  //         onUploadProgress: (event) => {
+  //           if (event.total) {
+  //             setUploadProgress(Math.round((event.loaded / event.total) * 100));
+  //           }
+  //         },
+  //       },
+  //     );
+
+  //     console.log("Uploaded dataset:", response.data);
+  //     setStatus("success");
+  //   } catch (error) {
+  //     console.error("Dataset upload failed:", error);
+  //     setStatus("error");
+  //   }
+  // }
 
   return (
     <div>
@@ -118,21 +101,6 @@ function Upload() {
       {status === "uploading" && (
         <p className="text-yellow-500">Uploading... {pct}%</p>
       )}
-      <div>
-        <h1 className="text-2xl font-bold mb-4">Upload File Dataset </h1>
-        <input
-          className="mb-4 w-full text-lg"
-          type="file"
-          onChange={handleFileChange}
-        />
-      </div>
-      <button
-        onClick={handleFileDatasetUpload}
-        disabled={!file || status === "uploading"}
-        className="bg-blue-500 text-white px-4 py-2 rounded-md"
-      >
-        Upload dataset
-      </button>
     </div>
   );
 }

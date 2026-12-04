@@ -254,12 +254,8 @@ function Dataset() {
           {/* Table Tabs */}
           <div className="dataset-panel-header">
             <div>
-              <p className="dataset-panel-kicker">Workspace</p>
-              <h2 className="dataset-panel-title">
-                {selectedTable
-                  ? `Table Workspace: ${selectedTable}`
-                  : "Select a table"}
-              </h2>
+              <p className="dataset-panel-kicker">Orchestrating agent</p>
+                <h2 className="dataset-panel-title">Dataset conversation</h2>
             </div>
           </div>
 
@@ -276,19 +272,18 @@ function Dataset() {
                 <div>
                   <span className="dataset-workflow-step-number">1</span>
                   <span className="dataset-workflow-step-label">
-                    Step 1: Initial Insight
+                    Dataset analysis
                   </span>
                 </div>
                 <p>
-                  An Initial insight gaining information about your database
-                  will be run on: {selectedTable}
+                  Ask the agent to analyze the saved data for {selectedTable}.
                 </p>
 
                 <label
                   className="dataset-input-label"
                   htmlFor="dataset-context-input"
                 >
-                  Additional Information
+                  Message for the dataset agent
                 </label>
                 <textarea
                   id="dataset-context-input"
