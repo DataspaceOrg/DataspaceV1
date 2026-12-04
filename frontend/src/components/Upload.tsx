@@ -36,6 +36,7 @@ function Upload() {
         formData,
         {
           headers: {
+            Authorization: `Bearer ${localStorage.getItem("dataspace_token")}`,
             "x-user-id": userId ?? "",
           },
           onUploadProgress: (e) => {
@@ -70,6 +71,7 @@ function Upload() {
         {
           headers: {
             "x-user-id": localStorage.getItem("dataspace_user_id") ?? "",
+            "Authorization": `Bearer ${localStorage.getItem("dataspace_token")}`
           },
           onUploadProgress: (event) => {
             if (event.total) {

@@ -40,7 +40,7 @@ function AuthPage({ mode }: { mode: AuthMode }) {
         localStorage.setItem("dataspace_user_id", user_data.user.id);
         localStorage.setItem("dataspace_username", user_data.user.username);
         localStorage.setItem("dataspace_email", user_data.user.email);
-        //localStorage.setItem("dataspace_token", user_data.token);
+        localStorage.setItem("dataspace_token", user_data.access_token);
 
       // Navigate to the dashboard page.
       navigate("/dashboard");
