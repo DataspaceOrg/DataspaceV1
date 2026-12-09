@@ -4,6 +4,12 @@ from datetime import datetime, timezone
 from services.user_service import create_user, login
 from models.user_models import UserCreate, PublicUser, LoginResponse, LoginChallenge
 
+from services.security_context_service import (
+    create_security_context,
+    get_current_user_id,
+    TOKEN_LIFETIME,
+)
+
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -16,10 +22,14 @@ def register_user(body: UserCreate) -> LoginResponse:
             raise HTTPException(
                 status_code=500, detail="Could not create the account.")
 
+        token, expires_at = create_security_context(new_user.id, TOKEN_LIFETIME)
+
         return LoginResponse(
             message="Account created successfully",
             user=new_user,
             access_time=datetime.now(timezone.utc),
+            access_token=token,
+            expires_at=expires_at
         )
 
     except Exception as e:
@@ -37,8 +47,12 @@ def login_user(body: LoginChallenge) -> LoginResponse:
             detail="Invalid email or password",
         )
 
+    token, expires_at = create_security_context(user.id, TOKEN_LIFETIME)
+
     return LoginResponse(
         message="Logged in successfully",
         user=user,
-        access_time=datetime.now(timezone.utc)
+        access_time=datetime.now(timezone.utc),
+        access_token=token,
+        expires_at=expires_at
     )

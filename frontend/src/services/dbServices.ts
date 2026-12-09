@@ -25,9 +25,9 @@ export function getUserId(): string {
 export async function fetchDatasets(): Promise<Dataset[]> {
 
     // Currently ste to local backend. 
-    const response = await fetch(`${API_BASE}/db/dataset`, {
+    const response = await fetch(`${API_BASE}/db/datasets`, {
         headers: {
-            'x-user-id': getUserId(),
+            Authorization: `Bearer ${localStorage.getItem('dataspace_token')}`
         },
     });
 
@@ -43,7 +43,7 @@ export async function fetchDatasets(): Promise<Dataset[]> {
 export async function fetchDatasetById(dataset_id: string): Promise<Dataset> {
     const response = await fetch(`${API_BASE}/db/dataset/${dataset_id}`, {
         headers: {
-            'x-user-id': getUserId(),
+            Authorization: `Bearer ${localStorage.getItem('dataspace_token')}`
         },
     });
     // const response = await fetch(`${API_BASE}/db/dataset/${encodeURIComponent(dataset_id)}`);
@@ -59,7 +59,7 @@ export async function fetchDatasetById(dataset_id: string): Promise<Dataset> {
 export async function downloadDataset(dataset_id: string): Promise<Blob> {
     const response = await fetch(`${API_BASE}/db/dataset/${dataset_id}/download`, {
         headers: {
-            'x-user-id': getUserId(),
+            Authorization: `Bearer ${localStorage.getItem('dataspace_token')}`
         },
     });
     // const response = await fetch(`${API_BASE}/db/dataset/${encodeURIComponent(dataset_id)}`);
@@ -75,7 +75,7 @@ export async function deleteDataset(dataset_id: string): Promise<Dataset> {
     const response = await fetch(`${API_BASE}/db/dataset/${dataset_id}`, {
         method: "DELETE",
         headers: {
-            'x-user-id': getUserId(),
+            Authorization: `Bearer ${localStorage.getItem('dataspace_token')}`
         },
     });
     // const response = await fetch(`${API_BASE}/db/dataset/${encodeURIComponent(dataset_id)}`);
@@ -92,7 +92,7 @@ export async function updateDataset(dataset_id: string): Promise<Dataset> {
     const response = await fetch(`${API_BASE}/db/dataset/${dataset_id}`, {
         method: 'PATCH',
         headers: {
-            'x-user-id': getUserId(),
+            Authorization: `Bearer ${localStorage.getItem('dataspace_token')}`
         },
         body: JSON.stringify({metadata: 'something'}),
     });

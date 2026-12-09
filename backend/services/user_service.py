@@ -67,7 +67,13 @@ def create_user(user: UserCreate) -> PublicUser:
         conn.close()
 
 
-def login(user_login: LoginChallenge):
+def login(user_login: LoginChallenge) -> PublicUser | None:
+    """The route calls create_security_context()
+    after this succeeds and sends the token next to the user in LoginResponse.
+    """
+    # bcrypt only handles passwords up to 72 bytes; treat longer ones as a failed login.
+    if len(user_login.password.encode("utf-8")) > 72:
+        return None
 
     conn = connect_azure_sql()
 
@@ -83,21 +89,16 @@ def login(user_login: LoginChallenge):
         cursor.execute(query, parameters)
         row = cursor.fetchone()
 
-        stored_hash = row.password_hash
-        password_valid = verify_password(user_login.password, stored_hash)
-
-        if row is None or not password_valid:
+        # Check for None BEFORE touching row.password_hash.
+        if row is None or not verify_password(user_login.password, row.password_hash):
             return None
 
-        public_user = PublicUser(
+        return PublicUser(
             id=str(row.id),
             username=row.username,
             email=row.email,
             created_at=row.created_at.replace(tzinfo=timezone.utc).isoformat(),
             updated_at=row.updated_at.replace(tzinfo=timezone.utc).isoformat(),
         )
-        return public_user
-    except Exception:
-        conn.rollback()
     finally:
         conn.close()

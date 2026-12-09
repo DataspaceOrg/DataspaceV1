@@ -23,7 +23,6 @@ function Upload() {
     setStatus("uploading");
 
     // Get the user id from the local storage.
-    const userId = localStorage.getItem("dataspace_user_id");
 
     // Now convert it to form data as we are going to be sending it to the backend server
     // Need to add authentification token here.
@@ -36,7 +35,7 @@ function Upload() {
         formData,
         {
           headers: {
-            "x-user-id": userId ?? "",
+            Authorization: `Bearer ${localStorage.getItem("dataspace_token")}`
           },
           onUploadProgress: (e) => {
             if (e.total) {
@@ -70,6 +69,7 @@ function Upload() {
         {
           headers: {
             "x-user-id": localStorage.getItem("dataspace_user_id") ?? "",
+            "Authorization": `Bearer ${localStorage.getItem("dataspace_token")}`
           },
           onUploadProgress: (event) => {
             if (event.total) {
