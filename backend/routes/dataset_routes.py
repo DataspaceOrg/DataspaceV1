@@ -68,16 +68,8 @@ def download_dataset(dataset_id: str, x_user_id: str = Depends(get_current_user_
 
 
 @router.patch("/dataset/{dataset_id}")
-<< << << < HEAD
-def update_dataset_metadata(dataset_id: str, x_user_id: str = Header(..., alias="x-user-id"), metadata: dict = Body(...)):
-
-
-== == == =
 def update_dataset_metadata(dataset_id: str, x_user_id: str = Depends(get_current_user_id), metadata: dict = Body(...)):
-
-
->>>>>> > main
-   try:
+    try:
         updated_dataset = DatasetService.update_dataset_metadata(
             dataset_id, x_user_id, metadata
         )
