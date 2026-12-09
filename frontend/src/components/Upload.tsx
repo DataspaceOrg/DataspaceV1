@@ -49,7 +49,6 @@ function Upload() {
   // User Performs drag and drop of file into the site.
   function handleDrop(e: DragEvent<HTMLDivElement>) {
     e.preventDefault();
-
     setIsDragging(false);
 
     if (e.dataTransfer.files.length !== 1) {
@@ -90,6 +89,24 @@ function Upload() {
 
     try {
 
+      // 
+      // const response = await axios.post(
+      //   "http://localhost:8000/db/upload_db",
+      //   formData,
+      //   {
+      //     headers: {
+      //       "x-user-id": localStorage.getItem("dataspace_user_id") ?? "",
+      //       "Authorization": `Bearer ${localStorage.getItem("dataspace_token")}`
+      //     },
+      //     onUploadProgress: (event) => {
+      //       if (event.total) {
+      //         setUploadProgress(Math.round((event.loaded / event.total) * 100));
+      //       }
+      //     },
+      //   },
+      // );
+
+      // TODO: For Dataset Upload use the current header in the system. 
       const dataset = await uploadDataset(file);
       console.log("Uploaded dataset:", dataset);
 
