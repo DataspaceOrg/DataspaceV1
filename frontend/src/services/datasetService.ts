@@ -1,3 +1,5 @@
+import { getApiError, getAuthHeaders } from "./webService";
+
 const API_BASE = "http://localhost:8000";
 
 /* Defined Constants for the API */
@@ -42,21 +44,23 @@ export async function uploadDataset(file: File) {
 
   const response = await fetch(`${API_BASE}/db/upload`, {
     method: "POST",
-    headers: {
-      "x-user-id": getUserId(),
-    },
+    headers: getAuthHeaders(),
     body: formData,
   });
+
+  if (!response.ok) {
+    throw new Error(await getApiError(response));
+  }
+
   const data = (await response.json()) as UploadResponse;
+  console.log("UPLOADED, ", data);
   return data;
 }
 
 export async function fetchDatasets(): Promise<Dataset[]> {
   // Currently ste to local backend.
-  const response = await fetch(`${API_BASE}/db/dataset`, {
-    headers: {
-      "x-user-id": getUserId(),
-    },
+  const response = await fetch(`${API_BASE}/db/datasets`, {
+    headers: getAuthHeaders(),
   });
 
   if (!response.ok) {
@@ -70,9 +74,7 @@ export async function fetchDatasets(): Promise<Dataset[]> {
 
 export async function fetchDatasetById(dataset_id: string): Promise<Dataset> {
   const response = await fetch(`${API_BASE}/db/dataset/${dataset_id}`, {
-    headers: {
-      "x-user-id": getUserId(),
-    },
+    headers: getAuthHeaders(),
   });
   // const response = await fetch(`${API_BASE}/db/dataset/${encodeURIComponent(dataset_id)}`);
 
@@ -88,9 +90,7 @@ export async function downloadDataset(dataset_id: string): Promise<Blob> {
   const response = await fetch(
     `${API_BASE}/db/dataset/${dataset_id}/download`,
     {
-      headers: {
-        "x-user-id": getUserId(),
-      },
+      headers: getAuthHeaders(),
     },
   );
   // const response = await fetch(`${API_BASE}/db/dataset/${encodeURIComponent(dataset_id)}`);
@@ -105,9 +105,7 @@ export async function downloadDataset(dataset_id: string): Promise<Blob> {
 export async function deleteDataset(dataset_id: string): Promise<Dataset> {
   const response = await fetch(`${API_BASE}/db/dataset/${dataset_id}`, {
     method: "DELETE",
-    headers: {
-      "x-user-id": getUserId(),
-    },
+    headers: getAuthHeaders(),
   });
   // const response = await fetch(`${API_BASE}/db/dataset/${encodeURIComponent(dataset_id)}`);
 
@@ -119,12 +117,11 @@ export async function deleteDataset(dataset_id: string): Promise<Dataset> {
   return data;
 }
 
+// Fix update dataset
 export async function updateDataset(dataset_id: string): Promise<Dataset> {
   const response = await fetch(`${API_BASE}/db/dataset/${dataset_id}`, {
     method: "PATCH",
-    headers: {
-      "x-user-id": getUserId(),
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify({ metadata: "something" }),
   });
 

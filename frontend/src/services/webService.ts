@@ -1,3 +1,5 @@
+import { getSession } from "../stores/authStore";
+
 const LOCAL_BACKEND_URL = "http://localhost:8000";
 const FALLBACK_ERROR_TEXT = "The request failed. Please try again.";
 
@@ -8,6 +10,16 @@ export function getAddress(): string {
 type ErrorResponse = {
   detail?: string | Array<{ msg: string }>;
 };
+
+export function getAuthHeaders(): Record<string, string> {
+  const session = getSession();
+  if (!session) {
+    throw new Error("Please log in again. ")
+  }
+  return {
+    Authorization: `Bearer ${session.sessionToken}`,
+  };
+}
 
 export async function getApiError(response: Response): Promise<string> {
   try {

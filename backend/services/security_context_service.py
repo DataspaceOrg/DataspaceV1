@@ -64,7 +64,6 @@ def get_security_context(token: str) -> str | None:
         conn.close()
 
 
-
 def get_current_user_id(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     x_user_id: str | None = Header(None, alias="x-user-id"),

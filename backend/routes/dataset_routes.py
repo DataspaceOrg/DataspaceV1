@@ -6,8 +6,6 @@ from fastapi.responses import StreamingResponse
 
 from services.dataset_service import DatasetService
 from services.security_context_service import (
-    create_security_context,
-    get_security_context,
     get_current_user_id,
 )
 
@@ -16,14 +14,11 @@ logger = logging.getLogger(__name__)
 
 
 @router.post("/upload")
-def upload_dataset(file: UploadFile = File(...), x_user_id: str = Depends(get_current_user_id)):
-
-    # SecurityContextChallenge(login_info)
-    # if error -> "User is not validated. Please log in again."
+def upload_dataset(file: UploadFile = File(...), user_id: str = Depends(get_current_user_id)):
 
     # Continue with the upload process
     try:
-        dataset = DatasetService.save_file_to_azure(file, x_user_id)
+        dataset = DatasetService.save_file_to_azure(file, user_id)
         return dataset
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
@@ -35,9 +30,9 @@ def upload_dataset(file: UploadFile = File(...), x_user_id: str = Depends(get_cu
 
 
 @router.get("/dataset/{dataset_id}")
-def get_dataset_metadata(dataset_id: str, x_user_id: str = Depends(get_current_user_id)):
+def get_dataset_metadata(dataset_id: str, user_id: str = Depends(get_current_user_id)):
     try:
-        dataset = DatasetService.get_dataset_metadata(dataset_id, x_user_id)
+        dataset = DatasetService.get_dataset_metadata(dataset_id, user_id)
         if not dataset:
             raise HTTPException(404, "Dataset not found.")
         return dataset
@@ -48,13 +43,13 @@ def get_dataset_metadata(dataset_id: str, x_user_id: str = Depends(get_current_u
 
 
 @router.get("/dataset/{dataset_id}/download")
-def download_dataset(dataset_id: str, x_user_id: str = Depends(get_current_user_id)):
+def download_dataset(dataset_id: str, user_id: str = Depends(get_current_user_id)):
     try:
-        dataset = DatasetService.get_dataset_metadata(dataset_id, x_user_id)
+        dataset = DatasetService.get_dataset_metadata(dataset_id, user_id)
         if not dataset:
             raise HTTPException(404, "Dataset not found.")
         chunks, filename, content_type = DatasetService.get_dataset_download(
-            dataset_id, x_user_id
+            dataset_id, user_id
         )
         return StreamingResponse(
             chunks,
@@ -68,10 +63,10 @@ def download_dataset(dataset_id: str, x_user_id: str = Depends(get_current_user_
 
 
 @router.patch("/dataset/{dataset_id}")
-def update_dataset_metadata(dataset_id: str, x_user_id: str = Depends(get_current_user_id), metadata: dict = Body(...)):
+def update_dataset_metadata(dataset_id: str, user_id: str = Depends(get_current_user_id), metadata: dict = Body(...)):
     try:
         updated_dataset = DatasetService.update_dataset_metadata(
-            dataset_id, x_user_id, metadata
+            dataset_id, user_id, metadata
         )
         if not updated_dataset:
             raise HTTPException(404, "Dataset not found.")
@@ -82,9 +77,9 @@ def update_dataset_metadata(dataset_id: str, x_user_id: str = Depends(get_curren
 
 
 @router.get("/datasets")
-def list_datasets(x_user_id: str = Depends(get_current_user_id)):
+def list_datasets(user_id: str = Depends(get_current_user_id)):
     try:
-        datasets = DatasetService.list_datasets(x_user_id)
+        datasets = DatasetService.list_datasets(user_id)
         return datasets
     except AzureError:
         logger.exception("Azure dataset listing failed")
@@ -92,9 +87,9 @@ def list_datasets(x_user_id: str = Depends(get_current_user_id)):
 
 
 @router.delete("/dataset/{dataset_id}")
-def delete_dataset(dataset_id: str, x_user_id: str = Depends(get_current_user_id)):
+def delete_dataset(dataset_id: str, user_id: str = Depends(get_current_user_id)):
     try:
-        success = DatasetService.delete_dataset(dataset_id, x_user_id)
+        success = DatasetService.delete_dataset(dataset_id, user_id)
         if not success:
             raise HTTPException(
                 404, "Dataset not found or could not be deleted.")
