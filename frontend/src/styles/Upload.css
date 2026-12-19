@@ -231,6 +231,40 @@
   flex-direction: column;
 }
 
+.upload-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6rem;
+  min-height: 42rem;
+  padding: 3.2rem;
+  text-align: center;
+  animation: upload-details-enter 500ms ease-out both;
+}
+
+.upload-loading h2 {
+  font-size: 2.2rem;
+}
+
+.upload-loading .upload-muted {
+  max-width: 45ch;
+  font-size: 1.5rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.upload-spinner {
+  width: 5.6rem;
+  height: 5.6rem;
+  margin-bottom: 1.2rem;
+  border: 0.4rem solid #dce8fa;
+  border-top-color: var(--ds-primary);
+  border-right-color: var(--upload-accent);
+  border-radius: 50%;
+  animation: upload-spin 900ms linear infinite;
+}
+
 /* ========================================================================== 
    4. Dropzone, file selector, and file details
    ========================================================================== */
@@ -436,6 +470,12 @@
   }
 }
 
+@keyframes upload-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ========================================================================== 
    7. Mobile layout
    Stack both screens into one column at the same breakpoint.
@@ -492,4 +532,15 @@
   .upload-choice:active:not(:disabled) {
     transform: none;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upload-window,
+  .upload-details,
+  .upload-loading,
+  .upload-spinner {
+    animation: none;
+  }
+
+  /* Keep your remaining reduced-motion rules. */
 }

@@ -1,20 +1,20 @@
 import { useRef, useState, type DragEvent } from "react";
 import { FiFileText, FiUploadCloud } from "react-icons/fi"
 import { uploadDataset } from "../../services/datasetService";
-
-export type DatasetContext = {
-  domain: string;
-  goal: string;
-  description: string;
-};
+import UploadLoading from "./UploadLoading";
+import type { DatasetContext, UploadedDataset } from "../Upload";
 
 type UploadStatus = "idle" | "uploading" | "success" | "error";
 
 type UploadStepProps = {
   setError: (message: string) => void;
+  onUploadSuccess: (
+    dataset: UploadedDataset,
+    skipPipeline: boolean,
+  ) => void;
 };
 
-function UploadStep({ setError }: UploadStepProps) {
+function UploadStep({ setError, onUploadSuccess }: UploadStepProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
@@ -83,6 +83,7 @@ function UploadStep({ setError }: UploadStepProps) {
       console.log("Uploaded dataset:", dataset);
       
       setStatus("success");
+      onUploadSuccess({ datasetId: dataset.dataset_id, context }, skipPipeline);
 
     } catch (error) {
       setError(error instanceof Error
@@ -90,6 +91,15 @@ function UploadStep({ setError }: UploadStepProps) {
       setStatus("error");  
     }
   }
+  if (status === "uploading") {
+    return (
+      <UploadLoading
+        title="Uploading dataset"
+        detail="Saving your dataset to Azure."
+      />
+    );
+  }
+
   return (
       <div className="upload-window-body">
         <div className="upload-file-section">
