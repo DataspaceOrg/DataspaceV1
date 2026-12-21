@@ -7,15 +7,16 @@ import "../styles/Upload.css";
 import UploadStep from "./upload/UploadStep";
 import Profiling from "./upload/Profiling";
 
-export type DatasetContext = {
+export type ProfilingContext = {
   domain: string;
   goal: string;
   description: string;
 };
 
-export type UploadedDataset = {
+export type DatasetContext = {
   datasetId: string;
-  context: DatasetContext;
+  datasetName: string;
+  profilingContext: ProfilingContext;
 }
 
 const screens = {
@@ -23,35 +24,64 @@ const screens = {
     title: "Add to Dataspace",
     description: "Choose how you want to organize your data.",
     step: 0,
+    previous: null,
   },
   upload: {
     title: "Upload a dataset",
     description: "Select your file and tell us about the data.",
     step: 1,
+    previous: "selection"
   },
   profiling: {
     title: "Dataset profiling",
     description: "Review our understanding of your dataset.",
     step: 2,
+    previous: "upload"
   },
-}
+} as const;
+
 type Screen = keyof typeof screens;
 
 function Upload() {
   const navigate = useNavigate();
   const [screen, setScreen] = useState<Screen>("selection");
   const [error, setError] = useState("");
-  const [dataset, setDataset] = useState<UploadedDataset | null>(null);
+  const [dataset, setDataset] = useState<DatasetContext | null>(null);
+
+  const [file, setFile] = useState<File | null>(null);
+  const [profilingContext, setProfilingContext] = useState<ProfilingContext>({
+    domain: "",
+    goal: "",
+    description: "",
+  });
 
   const currentScreen = screens[screen];
 
-  function handleUploadSuccess(dataset: UploadedDataset, skipPipeline: boolean) {
+  function handleUploadSuccess(dataset: DatasetContext, skipPipeline: boolean) {
     if (skipPipeline) {
       navigate(`/dataset/${dataset.datasetId}/`);
       return;
     }
     setDataset(dataset);
     setScreen("profiling");
+  }
+
+  function handleReturn() {
+    setError("");
+
+    if (currentScreen.previous) {
+      setScreen(currentScreen.previous);
+    }
+  }
+
+  function updateProfilingContext(
+    field: keyof ProfilingContext,
+    value: string,
+  ) {
+    setProfilingContext((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
   }
 
   return (
@@ -73,10 +103,7 @@ function Upload() {
             <button
               type="button"
               className="button secondary"
-              onClick={() => {
-                setError("");
-                setScreen("selection");
-              }}
+              onClick={handleReturn}
             >
               <FiArrowLeft aria-hidden="true" />
               Return
@@ -111,8 +138,13 @@ function Upload() {
           {/* Step 1 */}
           {screen === "upload" && (
             <UploadStep
+              file={file}
+              profilingContext={profilingContext}
+              dataset={dataset}
+              setFile={setFile}
+              updateProfilingContext={updateProfilingContext}
               setError={setError}
-              onUploadSuccess={handleUploadSuccess}
+              handleUploadSuccess={handleUploadSuccess}
             />
           )}
 

@@ -2,31 +2,27 @@ import { useRef, useState, type DragEvent } from "react";
 import { FiFileText, FiUploadCloud } from "react-icons/fi"
 import { uploadDataset } from "../../services/datasetService";
 import UploadLoading from "./UploadLoading";
-import type { DatasetContext, UploadedDataset } from "../Upload";
+import type { DatasetContext, ProfilingContext } from "../Upload";
 
 type UploadStatus = "idle" | "uploading" | "success" | "error";
 
 type UploadStepProps = {
+  file: File | null,
+  profilingContext: ProfilingContext;
+  dataset: DatasetContext | null;
+  setFile: (file: File | null) => void;
   setError: (message: string) => void;
-  onUploadSuccess: (
-    dataset: UploadedDataset,
-    skipPipeline: boolean,
-  ) => void;
+  handleUploadSuccess: ( dataset: DatasetContext, skipPipeline: boolean) => void;
+  updateProfilingContext: (field: keyof ProfilingContext, value: string) => void;
 };
 
-function UploadStep({ setError, onUploadSuccess }: UploadStepProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+function UploadStep({ file, profilingContext, dataset, setFile, setError, handleUploadSuccess, updateProfilingContext }: UploadStepProps) {
 
-  const [file, setFile] = useState<File | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [skipPipeline, setSkipPipeline] = useState(false);
   const [status, setStatus] = useState<UploadStatus>("idle");
-
-  const [context, setContext] = useState<DatasetContext>({
-    domain: "",
-    goal: "",
-    description: "",
-  });
+  const datasetAlreadyUploaded = !!dataset?.datasetId;
 
 
   // User clicks Input to Select a File from computer.
@@ -58,15 +54,6 @@ function UploadStep({ setError, onUploadSuccess }: UploadStepProps) {
 
     selectFile(e.dataTransfer.files[0]);
   }
-  function updateContext(
-    field: keyof DatasetContext,
-    value: string,
-  ) {
-    setContext((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-  }
 
   async function handleUpload() {
     if (status === "uploading") return;
@@ -78,12 +65,19 @@ function UploadStep({ setError, onUploadSuccess }: UploadStepProps) {
     setError("");
     setStatus("uploading");
 
+    // Currently if the dataset has already been uploaded, and user returns to the UploadStep page then you'll move onto the profiling page again
+    if (datasetAlreadyUploaded) {
+      handleUploadSuccess({ ...dataset, profilingContext }, skipPipeline);
+      return;
+    }
+
     try {
       const dataset = await uploadDataset(file);
       console.log("Uploaded dataset:", dataset);
       
+      // handleUploadSuccess sets the dataset information.
       setStatus("success");
-      onUploadSuccess({ datasetId: dataset.dataset_id, context }, skipPipeline);
+      handleUploadSuccess({ datasetId: dataset.dataset_id, datasetName: file.name, profilingContext }, skipPipeline);
 
     } catch (error) {
       setError(error instanceof Error
@@ -109,6 +103,7 @@ function UploadStep({ setError, onUploadSuccess }: UploadStepProps) {
             type="file"
             accept=".csv,text/csv"
             hidden
+            disabled={datasetAlreadyUploaded}
             onChange={(event) => {
               selectFile(event.target.files?.[0]);
               event.target.value = "";
@@ -134,6 +129,7 @@ function UploadStep({ setError, onUploadSuccess }: UploadStepProps) {
             type="button"
             className="upload-file-selector"
             aria-describedby="upload-file-help"
+            disabled={datasetAlreadyUploaded}
             onClick={() => inputRef.current?.click()}
             >
               {file ? (
@@ -174,6 +170,7 @@ function UploadStep({ setError, onUploadSuccess }: UploadStepProps) {
               <button
                 type="button"
                 className="button upload-remove"
+                disabled={datasetAlreadyUploaded}
                 onClick={() => {
                   setFile(null);
                   setError("");
@@ -192,10 +189,10 @@ function UploadStep({ setError, onUploadSuccess }: UploadStepProps) {
             <input
               type="text"
               maxLength={100}
-              value={context.domain}
+              value={profilingContext.domain}
               placeholder="For example, financial or construction"
               onChange={(event) =>
-                updateContext("domain", event.target.value)
+                updateProfilingContext("domain", event.target.value)
               }
             />
           </label>
@@ -205,10 +202,10 @@ function UploadStep({ setError, onUploadSuccess }: UploadStepProps) {
             <input
               type="text"
               maxLength={250}
-              value={context.goal}
+              value={profilingContext.goal}
               placeholder="What would you like to understand?"
               onChange={(event) =>
-                updateContext("goal", event.target.value)
+                updateProfilingContext("goal", event.target.value)
               }
             />
           </label>
@@ -218,10 +215,10 @@ function UploadStep({ setError, onUploadSuccess }: UploadStepProps) {
             <textarea
               rows={5}
               maxLength={4000}
-              value={context.description}
+              value={profilingContext.description}
               placeholder="Describe the source, time period, and what the data represents."
               onChange={(event) =>
-                updateContext("description", event.target.value)
+                updateProfilingContext("description", event.target.value)
               }
             />
           </label>

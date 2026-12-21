@@ -1,11 +1,11 @@
-import type { UploadedDataset } from "./UploadStep";
+import type { DatasetContext } from "../Upload";
 
 type ProfilingProps = {
-  dataset: UploadedDataset;
+  dataset: DatasetContext;
 };
 
 function Profiling({ dataset }: ProfilingProps) {
-  const { domain, goal, description } = dataset.context;
+  const { domain, goal, description } = dataset.profilingContext;
 
   return (
     <div className="upload-window-body">
