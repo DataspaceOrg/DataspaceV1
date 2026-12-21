@@ -1,11 +1,48 @@
+import { useState } from "react";
 import type { DatasetContext } from "../Upload";
+import UploadLoading from "./UploadLoading";
+import { runProfiling } from "../../services/profilingService";
 
 type ProfilingProps = {
-  dataset: DatasetContext;
+  datasetContext: DatasetContext;
+  file: File | null;
+  setError: (message: string) => void;
 };
 
-function Profiling({ dataset }: ProfilingProps) {
-  const { domain, goal, description } = dataset.profilingContext;
+function Profiling({ datasetContext, file, setError }: ProfilingProps) {
+  const { domain, goal, description } = datasetContext.profilingContext;
+  const [loading, setLoading] = useState(false);
+  const [response, setResponse] = useState("");
+
+  async function handleProfile() {
+    if (loading) return;
+    if (!file) return;
+
+    setError("");
+    setLoading(true);
+
+    try {
+      const result = await runProfiling(datasetContext, file);
+      setResponse(result.response)
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Could not profile the dataset.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <UploadLoading
+        title="Running profiling agent"
+        detail="Analyzing your dataset and identifying its structure."
+      />
+    );
+  }
 
   return (
     <div className="upload-window-body">
@@ -30,9 +67,19 @@ function Profiling({ dataset }: ProfilingProps) {
       <section className="upload-details">
         <h2>Profiling agent response</h2>
 
-        <span className="upload-muted">
-          No profile yet.
-        </span>
+        { response ? (
+          <div style={{ whiteSpace: "pre-wrap" }}>
+            {response}
+          </div>
+        ) :
+          <button
+            type="button"
+            className="button primary"
+            onClick={handleProfile}
+          >
+            Run profiling
+          </button>
+        }
       </section>
 
     </div>

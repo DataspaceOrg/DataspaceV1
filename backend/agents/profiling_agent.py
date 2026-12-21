@@ -5,16 +5,10 @@ import os
 from dotenv import load_dotenv
 from pathlib import Path
 
-csv_path = (
-    Path(__file__).resolve().parent.parent
-    / "datasets"
-    / "account_profiles.csv"
-)
-
 load_dotenv()
 
 
-class InsightAgentAzure:
+class ProfilingAgent:
     def __init__(self):
         self.credential = DefaultAzureCredential()
         self.endpoint = os.environ["AGENTS_CONNECTION_STRING"]
@@ -30,14 +24,13 @@ class InsightAgentAzure:
             agent_name=self.agent_name,
         )
 
-    def upload_csv(self, path: Path):
-        with path.open("rb") as csv_file:
-            uploaded = self.file_client.files.create(
-                file=csv_file,
-                purpose="assistants")
+    def upload_csv(self, stream):
+        stream.seek(0)
+        uploaded = self.file_client.files.create(
+            file=("dataset.csv", stream, "text/csv"),
+            purpose="assistants")
 
-            self.file_id = uploaded.id
-            return self.file_id
+        return uploaded.id
 
     def run_agent(self, message: str,  file_id: str, agent_version: str):
         existing = self.project_client.agents.get_version(

@@ -149,7 +149,10 @@ function Upload() {
           )}
 
           {screen === "profiling" && dataset && (
-            <Profiling dataset={dataset} />
+            <Profiling 
+            datasetContext={dataset} 
+            file={file} 
+            setError={setError}/>
           )}
 
         </section>
