@@ -4,10 +4,11 @@ from models.profiling_models import ProfileResponse, DatasetContext
 
 
 def profile_dataset(dataset_context: DatasetContext, file: UploadFile) -> ProfileResponse:
+
+    # TODO: Replace with the Profiling Agent from Azure foundry, Currently uses the
     agent = ProfilingAgent()
 
     try:
-
         file_id = agent.upload_csv(file.file)
         response = agent.run_agent(
             message=(
@@ -34,10 +35,3 @@ def profile_dataset(dataset_context: DatasetContext, file: UploadFile) -> Profil
         )
     finally:
         agent.close()
-
-    # From the Insight agent upload the file, retrieve the file ID
-    # Run the agent alongside the existing agetn version.
-
-    # From the result return it back to the frontend.
-
-    # Parse the response.
