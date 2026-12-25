@@ -31,7 +31,7 @@ def create_user(user: UserCreate) -> PublicUser:
         INSERTED.updated_at
     VALUES (%(username)s, %(email)s, %(password_hash)s)
     """
-    
+
     parameters = {
         "username": user.username,
         "email": user.email,
@@ -46,7 +46,7 @@ def create_user(user: UserCreate) -> PublicUser:
             raise RuntimeError("Insert returned no user.")
 
         created_user = PublicUser(
-            id=str(row.id),
+            id=row.id,
             username=row.username,
             email=row.email,
             created_at=row.created_at.replace(
@@ -94,7 +94,7 @@ def login(user_login: LoginChallenge) -> PublicUser | None:
             return None
 
         return PublicUser(
-            id=str(row.id),
+            id=row.id,
             username=row.username,
             email=row.email,
             created_at=row.created_at.replace(tzinfo=timezone.utc).isoformat(),

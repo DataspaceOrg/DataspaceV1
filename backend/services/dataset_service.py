@@ -5,7 +5,7 @@ from azure.storage.blob import ContentSettings
 import os
 from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobServiceClient
-from uuid import uuid4
+from uuid import UUID, uuid4
 import json
 
 
@@ -22,14 +22,13 @@ class DatasetService:
         raise ValueError(f"Unsupported file extension: {extension}")
 
     @staticmethod
-    def save_file_to_azure(file: UploadFile, user_id: str) -> dict:
+    def save_file_to_azure(file: UploadFile, user_id: UUID) -> dict:
         if not file.filename:
             raise ValueError("A filename is required.")
 
         container_name = os.environ["CONTAINER_NAME"]
 
-        # temporary dataset_id
-        dataset_id = str(uuid4())
+        dataset_id = uuid4()
         upload_type = DatasetService.detect_upload_type(file.filename)
         # Add conditional check.
         blob_name = f"{dataset_id}/{file.filename}"
@@ -78,7 +77,7 @@ class DatasetService:
         return {"dataset_id": dataset_id, "container": container_name, "blob_name": blob_name, "upload_type": upload_type}
 
     @staticmethod
-    def get_dataset_metadata(dataset_id: str, user_id: str) -> dict:
+    def get_dataset_metadata(dataset_id: UUID, user_id: UUID) -> dict:
         connection_sql = connect_azure_sql()
         try:
             cursor = connection_sql.cursor()
@@ -97,8 +96,8 @@ class DatasetService:
                 return None
 
             return {
-                "dataset_id": str(row.id),
-                "user_id": str(row.user_id),
+                "dataset_id": row.id,
+                "user_id": row.user_id,
                 "upload_type": row.upload_type,
                 "dataset_path": row.path,
                 "name": row.name,
@@ -112,7 +111,7 @@ class DatasetService:
             connection_sql.close()
 
     @staticmethod
-    def get_dataset_download(dataset_id: str, user_id: str):
+    def get_dataset_download(dataset_id: UUID, user_id: UUID):
         connection_sql = connect_azure_sql()
         try:
             cursor = connection_sql.cursor()
@@ -142,7 +141,7 @@ class DatasetService:
             connection_sql.close()
 
     @staticmethod
-    def update_dataset_metadata(dataset_id: str, user_id: str, metadata: dict) -> dict:
+    def update_dataset_metadata(dataset_id: UUID, user_id: UUID, metadata: dict) -> dict:
         connection_sql = connect_azure_sql()
         try:
             cursor = connection_sql.cursor()
@@ -173,7 +172,7 @@ class DatasetService:
             connection_sql.close()
 
     @staticmethod
-    def list_datasets(user_id: str) -> list:
+    def list_datasets(user_id: UUID) -> list:
         connection_sql = connect_azure_sql()
         try:
             cursor = connection_sql.cursor()
@@ -191,8 +190,8 @@ class DatasetService:
             datasets = []
             for row in rows:
                 datasets.append({
-                    "dataset_id": str(row.id),
-                    "user_id": str(row.user_id),
+                    "dataset_id": row.id,
+                    "user_id": row.user_id,
                     "upload_type": row.upload_type,
                     "dataset_path": row.path,
                     "name": row.name,
@@ -208,7 +207,7 @@ class DatasetService:
             connection_sql.close()
 
     @staticmethod
-    def delete_dataset(dataset_id: str, user_id: str) -> bool:
+    def delete_dataset(dataset_id: UUID, user_id: UUID) -> bool:
         connection_sql = connect_azure_sql()
         try:
             cursor = connection_sql.cursor()

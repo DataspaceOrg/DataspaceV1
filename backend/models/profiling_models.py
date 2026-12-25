@@ -1,9 +1,10 @@
 from pydantic import BaseModel, field_validator, Field
 from fastapi import File
+from uuid import UUID
 
 
 class ProfileResponse(BaseModel):
-    dataset_id: str
+    dataset_id: UUID
     response: str
 
 
@@ -14,6 +15,6 @@ class ProfilingContext(BaseModel):
 
 
 class DatasetContext(BaseModel):
-    dataset_id: str
+    dataset_id: UUID
     dataset_name: str
     profiling_context: ProfilingContext

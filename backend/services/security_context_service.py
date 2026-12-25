@@ -1,6 +1,7 @@
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
+from uuid import UUID
 
 from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -14,7 +15,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def create_security_context(
-    user_id: str,
+    user_id: UUID,
     expires_in: timedelta,
 ) -> tuple[str, datetime]:
     token = secrets.token_urlsafe(32)
@@ -44,7 +45,7 @@ def create_security_context(
         conn.close()
 
 
-def get_security_context(token: str) -> str | None:
+def get_security_context(token: str) -> UUID | None:
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
     conn = connect_azure_sql()
     query = """
@@ -59,15 +60,15 @@ def get_security_context(token: str) -> str | None:
         cursor = conn.cursor()
         cursor.execute(query, {"token_hash": token_hash})
         row = cursor.fetchone()
-        return str(row.user_id) if row is not None else None
+        return row.user_id if row is not None else None
     finally:
         conn.close()
 
 
 def get_current_user_id(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    x_user_id: str | None = Header(None, alias="x-user-id"),
-) -> str:
+    x_user_id: UUID | None = Header(None, alias="x-user-id"),
+) -> UUID:
     """Use on any endpoint that needs a logged-in user.
 
     1. Reads "Authorization: Bearer <token>" and looks it up in SecurityContext
@@ -89,7 +90,7 @@ def get_current_user_id(
     if user_id is None:
         raise unauthorized
 
-    if x_user_id is not None and x_user_id.lower() != user_id.lower():
+    if x_user_id is not None and x_user_id != user_id:
         raise unauthorized
 
     return user_id

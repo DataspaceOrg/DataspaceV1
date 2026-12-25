@@ -3,7 +3,7 @@ from fastapi import FastAPI, APIRouter, HTTPException
 from fastapi import UploadFile, File, Header, Body, Depends
 from azure.core.exceptions import AzureError
 from fastapi.responses import StreamingResponse
-
+from uuid import UUID
 from services.dataset_service import DatasetService
 from services.security_context_service import (
     get_current_user_id,
@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 @router.post("/upload")
-def upload_dataset(file: UploadFile = File(...), user_id: str = Depends(get_current_user_id)):
+def upload_dataset(file: UploadFile = File(...), user_id: UUID = Depends(get_current_user_id)):
 
     # Continue with the upload process
     try:
@@ -30,7 +30,7 @@ def upload_dataset(file: UploadFile = File(...), user_id: str = Depends(get_curr
 
 
 @router.get("/dataset/{dataset_id}")
-def get_dataset_metadata(dataset_id: str, user_id: str = Depends(get_current_user_id)):
+def get_dataset_metadata(dataset_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     try:
         dataset = DatasetService.get_dataset_metadata(dataset_id, user_id)
         if not dataset:
@@ -43,7 +43,7 @@ def get_dataset_metadata(dataset_id: str, user_id: str = Depends(get_current_use
 
 
 @router.get("/dataset/{dataset_id}/download")
-def download_dataset(dataset_id: str, user_id: str = Depends(get_current_user_id)):
+def download_dataset(dataset_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     try:
         dataset = DatasetService.get_dataset_metadata(dataset_id, user_id)
         if not dataset:
@@ -63,7 +63,7 @@ def download_dataset(dataset_id: str, user_id: str = Depends(get_current_user_id
 
 
 @router.patch("/dataset/{dataset_id}")
-def update_dataset_metadata(dataset_id: str, user_id: str = Depends(get_current_user_id), metadata: dict = Body(...)):
+def update_dataset_metadata(dataset_id: UUID, user_id: UUID = Depends(get_current_user_id), metadata: dict = Body(...)):
     try:
         updated_dataset = DatasetService.update_dataset_metadata(
             dataset_id, user_id, metadata
@@ -77,7 +77,7 @@ def update_dataset_metadata(dataset_id: str, user_id: str = Depends(get_current_
 
 
 @router.get("/datasets")
-def list_datasets(user_id: str = Depends(get_current_user_id)):
+def list_datasets(user_id: UUID = Depends(get_current_user_id)):
     try:
         datasets = DatasetService.list_datasets(user_id)
         return datasets
@@ -87,7 +87,7 @@ def list_datasets(user_id: str = Depends(get_current_user_id)):
 
 
 @router.delete("/dataset/{dataset_id}")
-def delete_dataset(dataset_id: str, user_id: str = Depends(get_current_user_id)):
+def delete_dataset(dataset_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     try:
         success = DatasetService.delete_dataset(dataset_id, user_id)
         if not success:
