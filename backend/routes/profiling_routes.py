@@ -45,26 +45,9 @@ def run_profiling(dataset_context: str = Form(...), file: UploadFile = File(...)
         ) from e
 
 
-# Endpoint for Updating the Profiling Agent to the SQL Server.
-@router.post("/run/update")
-def update_profiling():
-    pass
-
-
+# Endpoint for Updating the Profiling Agent to blob storage.
 @router.post("/run/update/profiling")
 def update_profiling_file():
-    pass
-
-
-@router.post("/save")
-def save_profiling():
-    pass
-
-# Get the existing profiling from the Agents table.
-
-
-@router.post("/retrieve/pipeline")
-def retrieve_profiling():
     pass
 
 # Retrieve the Profiling file from Blob storage.

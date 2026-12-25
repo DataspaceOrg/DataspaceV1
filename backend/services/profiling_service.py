@@ -4,8 +4,7 @@ from models.profiling_models import ProfileResponse, DatasetContext
 
 
 def profile_dataset(dataset_context: DatasetContext, file: UploadFile) -> ProfileResponse:
-
-    # TODO: Replace with the Profiling Agent from Azure foundry, Currently uses the
+    # TODO: Replace with the Profiling Agent from Azure foundry, Currently uses the Insight agent.
     agent = ProfilingAgent()
 
     try:
