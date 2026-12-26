@@ -6,6 +6,7 @@ import UploadSelection from "./upload/UploadSelection";
 import "../styles/Upload.css";
 import UploadStep from "./upload/UploadStep";
 import Profiling from "./upload/Profiling";
+import { createAgentPipeline, type AgentPipeline } from "../services/agentPipelineService";
 
 export type ProfilingContext = {
   domain: string;
@@ -16,7 +17,6 @@ export type ProfilingContext = {
 export type DatasetContext = {
   datasetId: string;
   datasetName: string;
-  profilingContext: ProfilingContext;
 }
 
 const screens = {
@@ -45,24 +45,29 @@ type Screen = keyof typeof screens;
 function Upload() {
   const navigate = useNavigate();
   const [screen, setScreen] = useState<Screen>("selection");
-  const [error, setError] = useState("");
-  const [dataset, setDataset] = useState<DatasetContext | null>(null);
-
   const [file, setFile] = useState<File | null>(null);
   const [profilingContext, setProfilingContext] = useState<ProfilingContext>({
     domain: "",
     goal: "",
     description: "",
   });
-
+  const [dataset, setDataset] = useState<DatasetContext | null>(null);
+  const [pipeline, setPipeline] = useState<AgentPipeline | null>(null);
+  const [error, setError] = useState("");
   const currentScreen = screens[screen];
 
-  function handleUploadSuccess(dataset: DatasetContext, skipPipeline: boolean) {
+  async function handleUploadSuccess(dataset: DatasetContext, skipPipeline: boolean) {
     if (skipPipeline) {
       navigate(`/dataset/${dataset.datasetId}/`);
       return;
     }
     setDataset(dataset);
+
+    if (!pipeline) {
+      const createdPipeline = await createAgentPipeline(dataset.datasetId) as AgentPipeline;
+      setPipeline(createdPipeline);
+      console.log("CREATED PIPELINE! ", createdPipeline);
+    }
     setScreen("profiling");
   }
 
@@ -135,7 +140,7 @@ function Upload() {
             />
           </div>
 
-          {/* Step 1 */}
+          {/* Step 1 Upload Screen. */}
           {screen === "upload" && (
             <UploadStep
               file={file}
@@ -148,12 +153,20 @@ function Upload() {
             />
           )}
 
+          {/* Step 2 Profiling Screen. */}
           {screen === "profiling" && dataset && (
             <Profiling 
             datasetContext={dataset} 
+            profilingContext={profilingContext}
             file={file} 
             setError={setError}/>
           )}
+
+          {/* Step 3 Review Screen, Questions Displayed */}
+
+          {/* Step 4. Aggregation Screen */}
+
+          {/* Step 5. Validate Findings Screen, Re-run aggregations, ask questions. */}
 
         </section>
       )}

@@ -1,16 +1,17 @@
 import { useState } from "react";
-import type { DatasetContext } from "../Upload";
+import type { DatasetContext, ProfilingContext } from "../Upload";
 import UploadLoading from "./UploadLoading";
 import { runProfiling } from "../../services/profilingService";
 
 type ProfilingProps = {
   datasetContext: DatasetContext;
+  profilingContext: ProfilingContext
   file: File | null;
   setError: (message: string) => void;
 };
 
-function Profiling({ datasetContext, file, setError }: ProfilingProps) {
-  const { domain, goal, description } = datasetContext.profilingContext;
+function Profiling({ datasetContext, profilingContext, file, setError }: ProfilingProps) {
+  const { domain, goal, description } = profilingContext;
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState("");
 
