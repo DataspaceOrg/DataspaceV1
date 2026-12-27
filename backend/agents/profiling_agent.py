@@ -1,6 +1,7 @@
 from azure.identity import DefaultAzureCredential
 from azure.ai.projects import AIProjectClient
-from azure.ai.projects.models import PromptAgentDefinition, CodeInterpreterTool, AutoCodeInterpreterToolParam
+from azure.ai.projects.models import PromptAgentDefinition, CodeInterpreterTool, AutoCodeInterpreterToolParam, TextResponseFormatJsonSchema, PromptAgentDefinitionTextOptions
+from models.profiling_models import ProfilingAgentOutput
 import os
 from dotenv import load_dotenv
 from pathlib import Path
@@ -45,6 +46,13 @@ class ProfilingAgent:
             definition=PromptAgentDefinition(  # Give definitions on how the agent should behave (Instructions, Model, Tools)
                 model=existing.definition.model,
                 instructions=existing.definition.instructions,
+                text=PromptAgentDefinitionTextOptions(
+                    format=TextResponseFormatJsonSchema(
+                        name="dataset_profile",
+                        schema=ProfilingAgentOutput.model_json_schema(),
+                        strict=True
+                    )
+                ),
                 tools=[
                     CodeInterpreterTool(  # Create a code interpreter tool for the model
                         container=AutoCodeInterpreterToolParam(  # Give it the ability to access the model.

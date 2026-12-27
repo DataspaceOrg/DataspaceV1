@@ -5,19 +5,8 @@ import UploadSelection from "./upload/UploadSelection";
 
 import "../styles/Upload.css";
 import UploadStep from "./upload/UploadStep";
-import Profiling from "./upload/Profiling";
 import { createAgentPipeline, type AgentPipeline } from "../services/agentPipelineService";
-
-export type ProfilingContext = {
-  domain: string;
-  goal: string;
-  description: string;
-};
-
-export type DatasetContext = {
-  datasetId: string;
-  datasetName: string;
-}
+import type { DatasetContext, ProfilingContext, Profiling } from "../services/profilingService";
 
 const screens = {
   selection: {
@@ -46,12 +35,16 @@ function Upload() {
   const navigate = useNavigate();
   const [screen, setScreen] = useState<Screen>("selection");
   const [file, setFile] = useState<File | null>(null);
+
+  const [dataset, setDataset] = useState<DatasetContext | null>(null);
   const [profilingContext, setProfilingContext] = useState<ProfilingContext>({
     domain: "",
     goal: "",
     description: "",
   });
-  const [dataset, setDataset] = useState<DatasetContext | null>(null);
+  const [profiling, setProfiling] = useState<Profiling>();
+
+
   const [pipeline, setPipeline] = useState<AgentPipeline | null>(null);
   const [error, setError] = useState("");
   const currentScreen = screens[screen];

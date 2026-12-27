@@ -1,4 +1,5 @@
 from pydantic import BaseModel, field_validator, Field, JsonValue
+from models.profiling_models import Profiling
 from datetime import datetime
 from uuid import UUID
 
@@ -22,7 +23,7 @@ class AgentPipeline(BaseModel):
     dataset_name: str | None = None
     step: int
     statistics: dict[str, JsonValue] | None = None
-    profiling: dict[str, JsonValue] | None = None
+    profiling: Profiling | None = None
     analysis: dict[str, JsonValue] | None = None
     execution: dict[str, JsonValue] | None = None
     summary: dict[str, JsonValue] | None = None

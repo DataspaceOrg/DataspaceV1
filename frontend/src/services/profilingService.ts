@@ -3,15 +3,34 @@ import {
   getApiError,
   getAuthHeaders,
 } from "./webService";
-import type { DatasetContext } from "../components/Upload";
 
+export type DatasetContext = {
+  datasetId: string;
+  datasetName: string;
+}
 
-type ProfileResponse = {
-  dataset_id: string;
-  response: string;
+export type ProfilingContext = {
+  domain: string;
+  goal: string;
+  description: string;
 };
 
-export async function runProfiling(datasetContext: DatasetContext, file: File): Promise<ProfileResponse> {
+export type ProfilingQuestion = {
+  id: number;
+  question: string;
+  answer: string | null;
+};
+
+export type Profiling = {
+  context: ProfilingContext;
+  agent_summary: string | null;
+  questions: ProfilingQuestion[];
+  user_feedback: string | null;
+  revised_summary: string | null;
+  blob_path: string | null;
+};
+
+export async function runProfiling(datasetContext: DatasetContext, profilingContext: ProfilingContext, file: File): Promise<ProfileResponse> {
 
   const formData = new FormData();
 
@@ -19,7 +38,7 @@ export async function runProfiling(datasetContext: DatasetContext, file: File): 
     JSON.stringify({
       dataset_id: datasetContext.datasetId,
       dataset_name: datasetContext.datasetName,
-      profiling_context: datasetContext.profilingContext,
+      profiling_context: profilingContext,
     }));
   formData.append("file", file);
 

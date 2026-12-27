@@ -3,6 +3,7 @@ import {
   getApiError,
   getAuthHeaders,
 } from "./webService";
+import type { Profiling } from "./profilingService";
 
 export type AgentPipeline = {
   id: string;
@@ -11,7 +12,7 @@ export type AgentPipeline = {
   session_id: string | null;
   step: number;
   statistics: Record<string, unknown> | null;
-  profiling: Record<string, unknown> | null;
+  profiling: Profiling | null;
   analysis: Record<string, unknown> | null;
   execution: Record<string, unknown> | null;
   summary: Record<string, unknown> | null;

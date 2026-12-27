@@ -1,7 +1,8 @@
 import logging
 from fastapi import APIRouter, HTTPException
 from fastapi import UploadFile, File, Header, Body, Depends, Form
-from models.profiling_models import ProfileResponse, DatasetContext
+from pydantic import ValidationError
+from models.profiling_models import ProfilingResponse, ProfilingInput
 from uuid import UUID
 from services.profiling_service import profile_dataset
 from services.dataset_service import DatasetService
@@ -13,21 +14,28 @@ router = APIRouter(prefix="/profiling", tags=["profiling"])
 logger = logging.getLogger(__name__)
 
 
-@router.post("/run", response_model=ProfileResponse)
-def run_profiling(dataset_context: str = Form(...), file: UploadFile = File(...), user_id: UUID = Depends(get_current_user_id)):
+@router.post("/run", response_model=ProfilingResponse)
+def run_profiling(input: str = Form(...), file: UploadFile = File(...), user_id: UUID = Depends(get_current_user_id)):
     try:
-        dataset_context = DatasetContext.model_validate_json(dataset_context)
+        profiling_input = ProfilingInput.model_validate_json(input)
 
-    except Exception as e:
+    except ValidationError as e:
         raise HTTPException(
             status_code=422,
-            detail="Invalid dataset context.",
+            detail="Invalid profiling input.",
         ) from e
 
+    if (profiling_input.profiling is None) == (profiling_input.profiling_context is None):
+        raise HTTPException(
+            status_code=422,
+            detail="Provide either profiling or profiling context.",
+        )
+
     dataset_metadata = DatasetService.get_dataset_metadata(
-        dataset_context.dataset_id,
+        profiling_input.dataset_id,
         user_id
     )
+
     if dataset_metadata is None:
         raise HTTPException(
             status_code=404,
@@ -35,7 +43,7 @@ def run_profiling(dataset_context: str = Form(...), file: UploadFile = File(...)
         )
 
     try:
-        return profile_dataset(dataset_context, file)
+        return profile_dataset(profiling_input, file)
 
     except Exception as e:
         logger.exception("Dataset profiling failed")
