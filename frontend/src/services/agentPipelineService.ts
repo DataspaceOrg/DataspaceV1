@@ -10,6 +10,8 @@ export type AgentPipeline = {
   user_id: string;
   dataset_id: string;
   session_id: string | null;
+  foundry_file_id: string | null;
+  dataset_name: string | null;
   step: number;
   statistics: Record<string, unknown> | null;
   profiling: Profiling | null;

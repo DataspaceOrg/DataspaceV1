@@ -3,6 +3,7 @@ CREATE TABLE AgentPipeline (
     user_id      UNIQUEIDENTIFIER NOT NULL CONSTRAINT FK_AgentPipeline_Users REFERENCES Users(id),
     dataset_id   UNIQUEIDENTIFIER NOT NULL CONSTRAINT FK_AgentPipeline_Dataset REFERENCES [Dataset](id),
     session_id   UNIQUEIDENTIFIER NULL CONSTRAINT FK_AgentPipeline_Session REFERENCES [Session](id),
+    foundry_file_id      NVARCHAR(255)    NULL,
     name         NVARCHAR(255)    NULL,
     step         INT              NOT NULL,
     [Statistics] NVARCHAR(MAX)    NULL,         

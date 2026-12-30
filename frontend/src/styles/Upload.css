@@ -440,7 +440,42 @@
   accent-color: var(--ds-primary);
 }
 
+/* Profiling Results */
 
+/* Profiling results */
+
+.profiling-summary {
+  margin: 0;
+  color: var(--upload-muted);
+  font-size: 1.5rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.profiling-questions {
+  display: grid;
+  gap: 1.2rem;
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+}
+
+.profiling-questions li {
+  padding: 1.6rem 1.8rem;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  color: var(--upload-ink);
+  font-size: 1.4rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.profiling-questions li::marker {
+  color: var(--upload-accent);
+  font-weight: 600;
+}
 
 /* ========================================================================== 
    6. Animation keyframes

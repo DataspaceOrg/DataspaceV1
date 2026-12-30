@@ -20,6 +20,7 @@ class AgentPipeline(BaseModel):
     user_id: UUID
     dataset_id: UUID
     session_id: UUID | None = None
+    foundry_file_id: str | None = None
     dataset_name: str | None = None
     step: int
     statistics: dict[str, JsonValue] | None = None

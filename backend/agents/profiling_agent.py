@@ -13,7 +13,7 @@ class ProfilingAgent:
     def __init__(self):
         self.credential = DefaultAzureCredential()
         self.endpoint = os.environ["AGENTS_CONNECTION_STRING"]
-        self.agent_name = os.environ["AGENTS_INSIGHT"]
+        self.agent_name = os.environ["AGENTS_PROFILING"]
         self.project_client = AIProjectClient(
             endpoint=self.endpoint, credential=self.credential)
 
@@ -86,23 +86,4 @@ class ProfilingAgent:
 
 
 if __name__ == "__main__":
-    agent = InsightAgentAzure()
-
-    try:
-        file_id = agent.upload_csv(csv_path)
-
-        response = agent.run_agent(
-            message=(
-                "Use Code Interpreter to inspect the CSV. "
-                "Report its row count, column names, and missing values."
-            ),
-            file_id=file_id,
-            agent_version="4",
-        )
-
-        print(response.output_text)
-
-    finally:
-        agent.close()
-
-# python3 insight_azure.py
+    pass

@@ -2,7 +2,10 @@ import { useRef, useState, type DragEvent } from "react";
 import { FiFileText, FiUploadCloud } from "react-icons/fi"
 import { uploadDataset } from "../../services/datasetService";
 import UploadLoading from "./UploadLoading";
-import type { DatasetContext, ProfilingContext } from "../Upload";
+import type {
+  DatasetContext,
+  ProfilingContext,
+} from "../../services/profilingService";
 
 type UploadStatus = "idle" | "uploading" | "success" | "error";
 
@@ -67,7 +70,7 @@ function UploadStep({ file, profilingContext, dataset, setFile, setError, handle
 
     // Currently if the dataset has already been uploaded, and user returns to the UploadStep page then you'll move onto the profiling page again
     if (datasetAlreadyUploaded) {
-      handleUploadSuccess({ ...dataset, profilingContext }, skipPipeline);
+      handleUploadSuccess(dataset, skipPipeline);
       return;
     }
 
@@ -77,7 +80,7 @@ function UploadStep({ file, profilingContext, dataset, setFile, setError, handle
       
       // handleUploadSuccess sets the dataset information.
       setStatus("success");
-      handleUploadSuccess({ datasetId: dataset.dataset_id, datasetName: file.name, profilingContext }, skipPipeline);
+      handleUploadSuccess({ datasetId: dataset.dataset_id, datasetName: file.name }, skipPipeline);
 
     } catch (error) {
       setError(error instanceof Error

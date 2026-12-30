@@ -15,6 +15,7 @@ def create_pipeline(dataset_id: UUID, user_id: UUID) -> AgentPipeline:
         INSERTED.id,
         INSERTED.user_id,
         INSERTED.dataset_id,
+        INSERTED.foundry_file_id,
         INSERTED.name AS dataset_name,
         INSERTED.step,
         INSERTED.created_at,
@@ -46,6 +47,7 @@ def create_pipeline(dataset_id: UUID, user_id: UUID) -> AgentPipeline:
             id=row.id,
             user_id=row.user_id,
             dataset_id=row.dataset_id,
+            foundry_file_id=row.foundry_file_id,
             dataset_name=row.dataset_name,
             step=row.step,
             created_at=row.created_at.replace(
@@ -73,6 +75,7 @@ def update_pipeline(agent_pipeline: AgentPipeline, user_id: UUID) -> AgentPipeli
     query = """
     UPDATE dbo.AgentPipeline
     SET
+        foundry_file_id = COALESCE(%(foundry_file_id)s, foundry_file_id),
         step = %(step)s,
         [Statistics] = COALESCE(%(statistics)s, [Statistics]),
         Profiling = COALESCE(%(profiling)s, Profiling),
@@ -103,6 +106,7 @@ def update_pipeline(agent_pipeline: AgentPipeline, user_id: UUID) -> AgentPipeli
         "pipeline_id": agent_pipeline.id,
         "user_id": user_id,
         "dataset_id": agent_pipeline.dataset_id,
+        "foundry_file_id": agent_pipeline.foundry_file_id,
         "step": agent_pipeline.step,
         "statistics": serialize_json(agent_pipeline.statistics),
         "profiling": serialize_json(agent_pipeline.profiling),
@@ -124,6 +128,7 @@ def update_pipeline(agent_pipeline: AgentPipeline, user_id: UUID) -> AgentPipeli
             dataset_id=row.dataset_id,
             session_id=row.session_id,
             dataset_name=row.dataset_name,
+            foundry_file_id=row.foundry_file_id,
             step=row.step,
             statistics=deserialize_json(row.statistics),
             profiling=deserialize_json(row.profiling),

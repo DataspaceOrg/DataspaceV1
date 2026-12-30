@@ -6,7 +6,8 @@ import UploadSelection from "./upload/UploadSelection";
 import "../styles/Upload.css";
 import UploadStep from "./upload/UploadStep";
 import { createAgentPipeline, type AgentPipeline } from "../services/agentPipelineService";
-import type { DatasetContext, ProfilingContext, Profiling } from "../services/profilingService";
+import type { DatasetContext, ProfilingContext, ProfilingResponse } from "../services/profilingService";
+import Profiling from "./upload/Profiling";
 
 const screens = {
   selection: {
@@ -37,13 +38,15 @@ function Upload() {
   const [file, setFile] = useState<File | null>(null);
 
   const [dataset, setDataset] = useState<DatasetContext | null>(null);
+
+  // Profiling context represents specific information needed before running the profile. 
   const [profilingContext, setProfilingContext] = useState<ProfilingContext>({
     domain: "",
     goal: "",
     description: "",
   });
-  const [profiling, setProfiling] = useState<Profiling>();
-
+  // Draft Profile represents the profile that will be iterately changed before uploading.
+  const [draftProfiling, setDraftProfiling] = useState<ProfilingResponse | null>(null);
 
   const [pipeline, setPipeline] = useState<AgentPipeline | null>(null);
   const [error, setError] = useState("");
@@ -147,11 +150,13 @@ function Upload() {
           )}
 
           {/* Step 2 Profiling Screen. */}
-          {screen === "profiling" && dataset && (
+          {screen === "profiling" && pipeline && (
             <Profiling 
-            datasetContext={dataset} 
+            file={file}
+            pipeline={pipeline}
             profilingContext={profilingContext}
-            file={file} 
+            draftProfiling={draftProfiling}
+            setDraftProfiling={setDraftProfiling}
             setError={setError}/>
           )}
 

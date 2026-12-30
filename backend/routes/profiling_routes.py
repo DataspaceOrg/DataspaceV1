@@ -15,7 +15,8 @@ logger = logging.getLogger(__name__)
 
 
 @router.post("/run", response_model=ProfilingResponse)
-def run_profiling(input: str = Form(...), file: UploadFile = File(...), user_id: UUID = Depends(get_current_user_id)):
+def run_profiling(input: str = Form(...), file: UploadFile | None = File(None), user_id: UUID = Depends(get_current_user_id)):
+
     try:
         profiling_input = ProfilingInput.model_validate_json(input)
 
@@ -24,12 +25,6 @@ def run_profiling(input: str = Form(...), file: UploadFile = File(...), user_id:
             status_code=422,
             detail="Invalid profiling input.",
         ) from e
-
-    if (profiling_input.profiling is None) == (profiling_input.profiling_context is None):
-        raise HTTPException(
-            status_code=422,
-            detail="Provide either profiling or profiling context.",
-        )
 
     dataset_metadata = DatasetService.get_dataset_metadata(
         profiling_input.dataset_id,
@@ -40,6 +35,12 @@ def run_profiling(input: str = Form(...), file: UploadFile = File(...), user_id:
         raise HTTPException(
             status_code=404,
             detail="Dataset not found.",
+        )
+
+    if not profiling_input.foundry_file_id and file is None:
+        raise HTTPException(
+            status_code=400,
+            detail="A dataset file is required for initial profiling.",
         )
 
     try:

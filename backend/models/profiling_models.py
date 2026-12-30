@@ -24,8 +24,6 @@ class Profiling(BaseModel):
     agent_summary: str | None = None
     questions: list[ProfilingQuestion] = Field(default_factory=list)
     user_feedback: str | None = None
-    revised_summary: str | None = None
-    blob_path: str | None = None
 
 # ProfilingAgentOutput is the output of the Model which will then be reshaped into the Profiling response.
 
@@ -40,12 +38,14 @@ class ProfilingAgentOutput(BaseModel):
 class ProfilingInput(BaseModel):
     pipeline_id: UUID
     dataset_id: UUID
-    profiling_context: ProfilingContext | None = None
+    foundry_file_id: str | None = None
+    profiling_context: ProfilingContext
     profiling: Profiling | None = None
 
 
 class ProfilingResponse(BaseModel):
     dataset_id: UUID
     pipeline_id: UUID
+    foundry_file_id: str
     profiling: Profiling
     dataset_profile: str
