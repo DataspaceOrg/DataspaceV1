@@ -1,24 +1,19 @@
 from azure.identity import DefaultAzureCredential
 from azure.ai.projects import AIProjectClient
-from azure.ai.projects.models import PromptAgentDefinition, CodeInterpreterTool, AutoCodeInterpreterToolParam
+from azure.ai.projects.models import PromptAgentDefinition, CodeInterpreterTool, AutoCodeInterpreterToolParam, TextResponseFormatJsonSchema, PromptAgentDefinitionTextOptions
+from models.profiling_models import ProfilingAgentOutput
 import os
 from dotenv import load_dotenv
 from pathlib import Path
 
-csv_path = (
-    Path(__file__).resolve().parent.parent
-    / "datasets"
-    / "account_profiles.csv"
-)
-
 load_dotenv()
 
 
-class InsightAgentAzure:
+class ProfilingAgent:
     def __init__(self):
         self.credential = DefaultAzureCredential()
         self.endpoint = os.environ["AGENTS_CONNECTION_STRING"]
-        self.agent_name = os.environ["AGENTS_INSIGHT"]
+        self.agent_name = os.environ["AGENTS_PROFILING"]
         self.project_client = AIProjectClient(
             endpoint=self.endpoint, credential=self.credential)
 
@@ -30,14 +25,13 @@ class InsightAgentAzure:
             agent_name=self.agent_name,
         )
 
-    def upload_csv(self, path: Path):
-        with path.open("rb") as csv_file:
-            uploaded = self.file_client.files.create(
-                file=csv_file,
-                purpose="assistants")
+    def upload_csv(self, stream):
+        stream.seek(0)
+        uploaded = self.file_client.files.create(
+            file=("dataset.csv", stream, "text/csv"),
+            purpose="assistants")
 
-            self.file_id = uploaded.id
-            return self.file_id
+        return uploaded.id
 
     def run_agent(self, message: str,  file_id: str, agent_version: str):
         existing = self.project_client.agents.get_version(
@@ -52,6 +46,13 @@ class InsightAgentAzure:
             definition=PromptAgentDefinition(  # Give definitions on how the agent should behave (Instructions, Model, Tools)
                 model=existing.definition.model,
                 instructions=existing.definition.instructions,
+                text=PromptAgentDefinitionTextOptions(
+                    format=TextResponseFormatJsonSchema(
+                        name="dataset_profile",
+                        schema=ProfilingAgentOutput.model_json_schema(),
+                        strict=True
+                    )
+                ),
                 tools=[
                     CodeInterpreterTool(  # Create a code interpreter tool for the model
                         container=AutoCodeInterpreterToolParam(  # Give it the ability to access the model.
@@ -85,23 +86,4 @@ class InsightAgentAzure:
 
 
 if __name__ == "__main__":
-    agent = InsightAgentAzure()
-
-    try:
-        file_id = agent.upload_csv(csv_path)
-
-        response = agent.run_agent(
-            message=(
-                "Use Code Interpreter to inspect the CSV. "
-                "Report its row count, column names, and missing values."
-            ),
-            file_id=file_id,
-            agent_version="4",
-        )
-
-        print(response.output_text)
-
-    finally:
-        agent.close()
-
-# python3 insight_azure.py
+    pass

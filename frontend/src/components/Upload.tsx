@@ -1,138 +1,173 @@
-import { type ChangeEvent, useState } from "react";
-import axios from "axios";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { FiArrowLeft } from "react-icons/fi";
+import UploadSelection from "./upload/UploadSelection";
 
-type UploadStatus = "idle" | "uploading" | "success" | "error";
+import "../styles/Upload.css";
+import UploadStep from "./upload/UploadStep";
+import { createAgentPipeline, type AgentPipeline } from "../services/agentPipelineService";
+import type { DatasetContext, ProfilingContext, ProfilingResponse } from "../services/profilingService";
+import Profiling from "./upload/Profiling";
+
+const screens = {
+  selection: {
+    title: "Add to Dataspace",
+    description: "Choose how you want to organize your data.",
+    step: 0,
+    previous: null,
+  },
+  upload: {
+    title: "Upload a dataset",
+    description: "Select your file and tell us about the data.",
+    step: 1,
+    previous: "selection"
+  },
+  profiling: {
+    title: "Dataset profiling",
+    description: "Review our understanding of your dataset.",
+    step: 2,
+    previous: "upload"
+  },
+} as const;
+
+type Screen = keyof typeof screens;
 
 function Upload() {
-  // Either going to be a file, or it will be null, no file.
+  const navigate = useNavigate();
+  const [screen, setScreen] = useState<Screen>("selection");
   const [file, setFile] = useState<File | null>(null);
-  const [status, setStatus] = useState<UploadStatus>("idle");
-  const [pct, setUploadProgress] = useState(0);
 
-  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
-    // Get the first file, when we select file.
-    if (e.target.files) {
-      setFile(e.target.files[0]);
+  const [dataset, setDataset] = useState<DatasetContext | null>(null);
+
+  // Profiling context represents specific information needed before running the profile. 
+  const [profilingContext, setProfilingContext] = useState<ProfilingContext>({
+    domain: "",
+    goal: "",
+    description: "",
+  });
+  // Draft Profile represents the profile that will be iterately changed before uploading.
+  const [draftProfiling, setDraftProfiling] = useState<ProfilingResponse | null>(null);
+
+  const [pipeline, setPipeline] = useState<AgentPipeline | null>(null);
+  const [error, setError] = useState("");
+  const currentScreen = screens[screen];
+
+  async function handleUploadSuccess(dataset: DatasetContext, skipPipeline: boolean) {
+    if (skipPipeline) {
+      navigate(`/dataset/${dataset.datasetId}/`);
+      return;
+    }
+    setDataset(dataset);
+
+    if (!pipeline) {
+      const createdPipeline = await createAgentPipeline(dataset.datasetId) as AgentPipeline;
+      setPipeline(createdPipeline);
+      console.log("CREATED PIPELINE! ", createdPipeline);
+    }
+    setScreen("profiling");
+  }
+
+  function handleReturn() {
+    setError("");
+
+    if (currentScreen.previous) {
+      setScreen(currentScreen.previous);
     }
   }
 
-  async function handleFileUpload() {
-    // No file detected
-    if (!file) return;
-    // We are actually uploading the file now.
-    setStatus("uploading");
-
-    // Get the user id from the local storage.
-
-    // Now convert it to form data as we are going to be sending it to the backend server
-    // Need to add authentification token here.
-    const formData = new FormData();
-    formData.append("file", file);
-    // axios.post(url, data, config) formData is our request body.
-    try {
-      const response = await axios.post(
-        "http://localhost:8000/db/upload",
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("dataspace_token")}`
-          },
-          onUploadProgress: (e) => {
-            if (e.total) {
-              const set_pct = Math.round((e.loaded / e.total) * 100);
-              setUploadProgress(set_pct); // e.g. 0–100
-            }
-          },
-        },
-      );
-
-      console.log(response.data);
-      setStatus("success");
-    } catch (e) {
-      setStatus("error");
-    }
-  }
-
-  async function handleFileDatasetUpload() {
-    if (!file || status === "uploading") return;
-
-    setStatus("uploading");
-    setUploadProgress(0);
-
-    const formData = new FormData();
-    formData.append("file", file);
-
-    try {
-      const response = await axios.post(
-        "http://localhost:8000/db/upload_db",
-        formData,
-        {
-          headers: {
-            "x-user-id": localStorage.getItem("dataspace_user_id") ?? "",
-            "Authorization": `Bearer ${localStorage.getItem("dataspace_token")}`
-          },
-          onUploadProgress: (event) => {
-            if (event.total) {
-              setUploadProgress(Math.round((event.loaded / event.total) * 100));
-            }
-          },
-        },
-      );
-
-      console.log("Uploaded dataset:", response.data);
-      setStatus("success");
-    } catch (error) {
-      console.error("Dataset upload failed:", error);
-      setStatus("error");
-    }
+  function updateProfilingContext(
+    field: keyof ProfilingContext,
+    value: string,
+  ) {
+    setProfilingContext((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
   }
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-4">Upload File</h1>
-      <input
-        className="mb-4 w-full text-lg"
-        type="file"
-        onChange={handleFileChange}
-      />
-      {file && (
-        <div className="mb-4 text-sm">
-          <p className="text-gray-500 text-lg">File Name: {file.name}</p>
-          <p className="text-gray-500 text-lg">File Type: {file.type}</p>
-          <p className="text-gray-500 text-lg">File Size: {file.size}</p>
-        </div>
-      )}
-      {/* Dont want to render button if we are already uploading. */}
-      {file && status !== "uploading" && (
-        <button
-          className="bg-blue-500 text-white px-4 py-2 rounded-md"
-          onClick={handleFileUpload}
+    <div className="upload-page">
+      {screen === "selection" ? (
+        <UploadSelection onSelect={() => setScreen("upload")} />
+      ) : (
+        <section
+          className="panel upload-window"
+          aria-labelledby="upload-title"
         >
-          Upload
-        </button>
+          {/* Upload window header */}
+          <header className="upload-window-header">
+            <div>
+              <h1 id="upload-title">{ currentScreen.title }</h1>
+              <p>{ currentScreen.description }</p>
+            </div>
+
+            <button
+              type="button"
+              className="button secondary"
+              onClick={handleReturn}
+            >
+              <FiArrowLeft aria-hidden="true" />
+              Return
+            </button>
+          </header>
+
+          {/* Error message */}
+          {error && (
+            <div className="upload-error">
+              <p className="feedback error" role="alert">
+                {error}
+              </p>
+            </div>
+          )}
+
+          {/* Pipeline progress */}
+          <div className="upload-progress">
+            <div className="upload-progress-heading">
+              <label htmlFor="dataset-upload-progress">
+                { currentScreen.title }
+              </label>
+              <span>Step { currentScreen.step }/5</span>
+            </div>
+
+            <progress
+              id="dataset-upload-progress"
+              value={currentScreen.step}
+              max={5}
+            />
+          </div>
+
+          {/* Step 1 Upload Screen. */}
+          {screen === "upload" && (
+            <UploadStep
+              file={file}
+              profilingContext={profilingContext}
+              dataset={dataset}
+              setFile={setFile}
+              updateProfilingContext={updateProfilingContext}
+              setError={setError}
+              handleUploadSuccess={handleUploadSuccess}
+            />
+          )}
+
+          {/* Step 2 Profiling Screen. */}
+          {screen === "profiling" && pipeline && (
+            <Profiling 
+            file={file}
+            pipeline={pipeline}
+            profilingContext={profilingContext}
+            draftProfiling={draftProfiling}
+            setDraftProfiling={setDraftProfiling}
+            setError={setError}/>
+          )}
+
+          {/* Step 3 Review Screen, Questions Displayed */}
+
+          {/* Step 4. Aggregation Screen */}
+
+          {/* Step 5. Validate Findings Screen, Re-run aggregations, ask questions. */}
+
+        </section>
       )}
-      {status === "success" && (
-        <p className="text-green-500">File uploaded successfully</p>
-      )}
-      {status === "error" && <p className="text-red-500">File upload failed</p>}
-      {status === "uploading" && (
-        <p className="text-yellow-500">Uploading... {pct}%</p>
-      )}
-      <div>
-        <h1 className="text-2xl font-bold mb-4">Upload File Dataset </h1>
-        <input
-          className="mb-4 w-full text-lg"
-          type="file"
-          onChange={handleFileChange}
-        />
-      </div>
-      <button
-        onClick={handleFileDatasetUpload}
-        disabled={!file || status === "uploading"}
-        className="bg-blue-500 text-white px-4 py-2 rounded-md"
-      >
-        Upload dataset
-      </button>
     </div>
   );
 }

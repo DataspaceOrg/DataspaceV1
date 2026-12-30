@@ -2,16 +2,15 @@ from fastapi import APIRouter, HTTPException
 import logging
 from datetime import datetime, timezone
 from services.user_service import create_user, login
-from models.user_models import UserCreate, PublicUser, LoginResponse, LoginChallenge
-
+from models.user_models import UserCreate, LoginResponse, LoginChallenge
 from services.security_context_service import (
     create_security_context,
-    get_current_user_id,
     TOKEN_LIFETIME,
 )
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["auth"])
+
 
 @router.post("/register", status_code=201)
 def register_user(body: UserCreate) -> LoginResponse:
@@ -22,7 +21,8 @@ def register_user(body: UserCreate) -> LoginResponse:
             raise HTTPException(
                 status_code=500, detail="Could not create the account.")
 
-        token, expires_at = create_security_context(new_user.id, TOKEN_LIFETIME)
+        token, expires_at = create_security_context(
+            new_user.id, TOKEN_LIFETIME)
 
         return LoginResponse(
             message="Account created successfully",

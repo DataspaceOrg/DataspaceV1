@@ -23,6 +23,9 @@ export type LoginResponse = {
   message: string;
   user: PublicUser;
   access_time: string;
+  access_token: string;
+  token_type: string;
+  expires_at: string;
 };
 
 export async function registerUser(body: UserCreate) {

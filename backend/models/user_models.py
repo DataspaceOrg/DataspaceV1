@@ -1,10 +1,11 @@
 from pydantic import BaseModel, field_validator, Field
 from datetime import datetime
+from uuid import UUID
 # Models
 
 
 class User(BaseModel):
-    id: str
+    id: UUID
     username: str
     email: str
     password_hash: str
@@ -15,7 +16,7 @@ class User(BaseModel):
 
 
 class PublicUser(BaseModel):
-    id: str
+    id: UUID
     username: str
     email: str
     created_at: str
